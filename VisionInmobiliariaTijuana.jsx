@@ -197,7 +197,7 @@ function VisionLogo({ size = 44, showSubtext = true }) {
         </div>
         {showSubtext && (
           <div className="text-[11px] tracking-wider uppercase text-[#DFD3BE]">
-            RED VISION inmobiliaria • Lic. Adriana Arroyo • Fol. TIJ20260041
+            RED VISION inmobiliaria
           </div>
         )}
       </div>
