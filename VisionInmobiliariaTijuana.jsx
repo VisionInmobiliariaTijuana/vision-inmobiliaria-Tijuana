@@ -1,1915 +1,1935 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Search,
+  Building2,
   MapPin,
-  Map as MapIcon,
-  CheckCircle2,
-  MessageCircle,
-  Send,
-  Shield,
+  Phone,
+  Mail,
+  ShieldCheck,
+  FileText,
   Calculator,
-  Sparkles,
-  ExternalLink,
+  Users,
   Video,
+  Search,
+  SlidersHorizontal,
+  LayoutGrid,
+  Map as MapIcon,
+  Plus,
+  Minus,
+  Crosshair,
+  CheckCircle2,
+  AlertTriangle,
+  X,
   Lock,
-  UserPlus,
-  LogOut,
+  Unlock,
   Eye,
   EyeOff,
-  Phone,
-  X,
-  ChevronRight,
+  UserPlus,
+  BookOpen,
+  Home,
+  ExternalLink,
   Copy,
   Check,
-  Trash2,
-  Mail,
-  Upload,
-  FileText,
-  Plus,
-  Building2,
+  Sparkles,
   Scale,
+  ClipboardCheck,
+  Edit3,
+  Upload,
+  Share2,
+  Briefcase,
+  Trash2,
+  LogOut,
   RotateCcw,
+  Layers,
   KeyRound,
-  Layers
-} from 'lucide-react';
+  Send,
+} from "lucide-react";
 
-// ============================================================================
-// CLAVE DE PERSISTENCIA LOCAL (LOCALSTORAGE)
-// ============================================================================
-const STORAGE_KEY = 'vision_inmobiliaria_tijuana_v1';
-
-// ============================================================================
-// LOGOTIPO OFICIAL DORADO METÁLICO 24K (VISIÓN INMOBILIARIA TIJUANA)
-// ============================================================================
-const VisionLogo = ({ className = 'w-12 h-12' }) => (
-  <svg
-    viewBox="0 0 120 120"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    className={className}
-    aria-label="Logotipo VISIÓN Inmobiliaria Tijuana"
-  >
-    <defs>
-      <linearGradient id="gold24k" x1="15" y1="15" x2="105" y2="105" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#F3DC99" />
-        <stop offset="35%" stopColor="#C89D3C" />
-        <stop offset="70%" stopColor="#E6C26B" />
-        <stop offset="100%" stopColor="#9E7621" />
-      </linearGradient>
-    </defs>
-    <g stroke="url(#gold24k)" strokeWidth="2.6" strokeLinecap="round">
-      <line x1="60" y1="10" x2="60" y2="22" />
-      <line x1="45" y1="14" x2="50" y2="24" />
-      <line x1="75" y1="14" x2="70" y2="24" />
-      <line x1="33" y1="24" x2="41" y2="31" />
-      <line x1="87" y1="24" x2="79" y2="31" />
-      <line x1="25" y1="36" x2="35" y2="40" />
-      <line x1="95" y1="36" x2="85" y2="40" />
-    </g>
-    <path
-      d="M42 46C42 36.0589 50.0589 28 60 28C69.9411 28 78 36.0589 78 46"
-      stroke="url(#gold24k)"
-      strokeWidth="3.2"
-      strokeLinecap="round"
-    />
-    <path d="M16 32H34L48 59L40 66L16 32Z" fill="url(#gold24k)" />
-    <path d="M104 32H86L68 68L78 73L104 32Z" fill="url(#gold24k)" />
-    <path d="M44 74L60 106L76 74L67 70L60 85L53 70L44 74Z" fill="url(#gold24k)" />
-    <path
-      d="M39 62L60 44L81 62"
-      stroke="url(#gold24k)"
-      strokeWidth="4.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <rect x="69" y="45" width="5" height="9" fill="url(#gold24k)" />
-    <path
-      d="M55 66V59C55 56.2386 57.2386 54 60 54C62.7614 54 65 56.2386 65 59V66H55Z"
-      fill="url(#gold24k)"
-    />
-    <line x1="60" y1="54" x2="60" y2="66" stroke="#16324F" strokeWidth="1.5" />
-    <line x1="55" y1="60" x2="65" y2="60" stroke="#16324F" strokeWidth="1.5" />
-    <path
-      d="M24 74C38 64 52 68 65 73C77 77 88 75 96 69C88 79 75 82 62 77C49 72 36 69 24 74Z"
-      fill="url(#gold24k)"
-    />
-  </svg>
-);
-
-// ============================================================================
-// COMPONENTE REUTILIZABLE DE CAMPO CONTRASEÑA CON OJITO
-// ============================================================================
-function PasswordField({
-  value,
-  onChange,
-  placeholder = 'Contraseña',
-  required = false,
-  minLength,
-  className = ''
-}) {
-  const [visible, setVisible] = useState(false);
-  return (
-    <div className="relative">
-      <input
-        type={visible ? 'text' : 'password'}
-        required={required}
-        minLength={minLength}
-        value={value}
-        onChange={onChange}
-        placeholder={placeholder}
-        className={`w-full rounded-lg border border-[#C89D3C]/50 bg-white pr-10 pl-3 py-2 text-sm text-[#16324F] focus:border-[#C89D3C] focus:outline-none ${className}`}
-      />
-      <button
-        type="button"
-        onClick={() => setVisible((v) => !v)}
-        aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#16324F]/65 hover:text-[#16324F]"
-      >
-        {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-      </button>
-    </div>
-  );
-}
-
-// ============================================================================
-// OPCIONES DE TIPOS DE AVALÚO PARA PERITOS
-// ============================================================================
-const APPRAISAL_TYPES = [
-  {
-    id: 'comercial',
-    label: 'Comercial',
-    desc: 'Fijar precio de venta, negociar o decisiones de inversión; requiere cédula profesional e inscripción en colegio de valuadores.'
-  },
-  {
-    id: 'fiscal_catastral',
-    label: 'Fiscal / Catastral',
-    desc: 'Utilizado ante notaría para cálculo de ISAI (Impuesto Sobre Adquisición de Inmuebles) y trámites municipales.'
-  },
-  {
-    id: 'bancario_hipotecario',
-    label: 'Bancario / Hipotecario',
-    desc: 'Obligatorio para créditos con instituciones bancarias.'
-  },
-  {
-    id: 'infonavit',
-    label: 'INFONAVIT',
-    desc: 'Dictamen oficial que determina valor comercial y condiciones físicas del inmueble para crédito Infonavit.'
-  },
-  {
-    id: 'judicial',
-    label: 'Judicial',
-    desc: 'Solicitado para juicios sucesorios (herencias), divorcios o litigios.'
-  }
-];
-
-const SALE_PROCESS_STAGES = [
-  'Disponible / Promoción',
-  'Apartado',
-  'Contrato de Promesa',
-  'Avalúo en Proceso',
-  'Certificado Hipotecario',
-  'Certificado Fiscal',
-  'Certificado CESPT',
-  'Predial al Corriente',
-  'Luz al Corriente',
-  'Trámite INFONAVIT en Curso',
-  'Escrituración / Notaría'
-];
-
-// ============================================================================
-// DATOS INICIALES
-// ============================================================================
-const INITIAL_PROPERTIES = [
-  {
-    id: 'PROP-001',
-    title: 'Terreno Habitacional Urbanizado — Calle 7 #7614, Col. El Pípila',
-    operation: 'Venta',
-    type: 'Terreno',
-    zone: 'Casa Blanca / Las Torres',
-    colony: 'El Pípila (a 2 min de Casa Blanca y Las Torres)',
-    address: 'Calle 7 #7614, Col. El Pípila, C.P. 22206, Tijuana, B.C.',
-    cadastralKey: 'PP-007-7614-01',
-    realFolio: 'FR-TIJ-984320',
-    partida: 'Partida 4512-B Tomo 88',
-    boundaries: 'Norte: 10.00 m con Calle 7 | Sur: 10.00 m con Lote 19 | Oriente: 20.00 m con Lote 14 | Poniente: 20.00 m con Lote 12',
-    processStage: 'Apartado',
-    infonavitStage: 'Verificación de Polígono y Dictamen Técnico',
-    processFlags: {
-      apartado: true,
-      contratoPromesa: false,
-      avaluo: false,
-      certificadoHipotecario: false,
-      certificadoFiscal: true,
-      certificadoCespt: true,
-      predialCorriente: true,
-      luzCorriente: true,
-      infonavitActivo: true
-    },
-    visibility: {
-      publicFields: ['title', 'operation', 'type', 'zone', 'colony', 'price', 'landArea', 'description', 'mapsUrl'],
-      advisorFields: ['address', 'cadastralKey', 'processStage', 'infonavitStage', 'processFlags'],
-      directorOnlyFields: ['realFolio', 'partida', 'boundaries', 'advisorId']
-    },
-    price: 1500000,
-    currency: 'MXN',
-    promoNote: 'Precio vigente en diciembre — sube a $1,650,000 MXN en enero',
-    status: 'DISPONIBLE',
-    landArea: 200,
-    buildArea: 0,
-    bedrooms: 0,
-    bathrooms: 0,
-    hasReel: true,
-    advisorId: 'DIR-01',
-    advisorName: 'Lic. Adriana Arroyo',
-    coords: { x: 68, y: 48 },
-    mapsUrl: 'https://maps.app.goo.gl/5V3fkCXksGM9Nx5P8?g_st=ac',
-    image:
-      'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80',
-    description:
-      'Excelente terreno habitacional en zona de alto crecimiento y desarrollo urbano en Tijuana, a dos minutos de Blvd. Casa Blanca, Las Torres y La Presa. Ideal para construir vivienda propia o proyecto patrimonial mediante Crediterreno Infonavit o recurso propio.',
-    checklistType: 'Terreno',
-    checklist: {
-      escrituraPrivadaRPPC: true,
-      libreGravamen: true,
-      predialAlCorriente: true,
-      usoSueloHabitacional: true,
-      poligonoUrbanoInfonavit: true,
-      serviciosPieLote: true,
-      fueraZonaRiesgo: true
-    }
-  },
-  {
-    id: 'PROP-002',
-    title: 'Residencia Contemporánea en Privada — Casa Blanca / Las Torres',
-    operation: 'Venta',
-    type: 'Casa',
-    zone: 'Casa Blanca / Las Torres',
-    colony: 'Residencial Casa Blanca, Tijuana, B.C.',
-    address: 'Privada del Sol #412, Casa Blanca, Tijuana, B.C.',
-    cadastralKey: 'CB-042-0412-09',
-    realFolio: 'FR-TIJ-772190',
-    partida: 'Partida 9910-A Tomo 104',
-    boundaries: 'Norte: 8.50 m con Privada del Sol | Sur: 8.50 m con Área Verde | Oriente: 16.00 m con Casa 410 | Poniente: 16.00 m con Casa 414',
-    processStage: 'Contrato de Promesa',
-    infonavitStage: 'Avalúo Infonavit Asignado',
-    processFlags: {
-      apartado: true,
-      contratoPromesa: true,
-      avaluo: true,
-      certificadoHipotecario: true,
-      certificadoFiscal: true,
-      certificadoCespt: true,
-      predialCorriente: true,
-      luzCorriente: true,
-      infonavitActivo: true
-    },
-    visibility: {
-      publicFields: ['title', 'operation', 'type', 'zone', 'colony', 'price', 'landArea', 'buildArea', 'bedrooms', 'bathrooms', 'description', 'mapsUrl'],
-      advisorFields: ['address', 'cadastralKey', 'processStage', 'infonavitStage', 'processFlags'],
-      directorOnlyFields: ['realFolio', 'partida', 'boundaries', 'advisorId']
-    },
-    price: 2350000,
-    currency: 'MXN',
-    promoNote: '',
-    status: 'DISPONIBLE',
-    landArea: 135,
-    buildArea: 148,
-    bedrooms: 3,
-    bathrooms: 2.5,
-    hasReel: true,
-    advisorId: 'DIR-01',
-    advisorName: 'Lic. Adriana Arroyo',
-    coords: { x: 64, y: 42 },
-    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Casa+Blanca+Tijuana+Baja+California',
-    image:
-      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80',
-    description:
-      'Casa de dos niveles en privada con acceso controlado, cocina integral con barra de granito, sala-comedor iluminada, 3 recámaras con clóset, patio trasero y estacionamiento para 2 autos.',
-    checklistType: 'Vivienda',
-    checklist: {
-      escrituraInscritaRPPC: true,
-      libreGravamenOCartaSaldo: true,
-      predialAguaLuzAlDia: true,
-      usoSueloHabitacional: true,
-      vidaUtil30Anos: true,
-      habitabilidadYEcotecnologias: true
-    }
-  },
-  {
-    id: 'PROP-003',
-    title: 'Casa Remodelada Lista para Habitar — El Florido',
-    operation: 'Venta',
-    type: 'Casa',
-    zone: 'El Florido',
-    colony: 'El Florido 1ra Sección, Tijuana, B.C.',
-    address: 'Av. Principal #108, El Florido, Tijuana, B.C.',
-    cadastralKey: 'FL-011-0108-03',
-    realFolio: 'FR-TIJ-551094',
-    partida: 'Partida 3102-C Tomo 61',
-    boundaries: 'Norte: 8.00 m con Av. Principal | Sur: 8.00 m con Lote 5 | Oriente: 15.00 m con Casa 106 | Poniente: 15.00 m con Casa 110',
-    processStage: 'Apartado',
-    infonavitStage: 'Integración de Expediente',
-    processFlags: {
-      apartado: true,
-      contratoPromesa: false,
-      avaluo: false,
-      certificadoHipotecario: false,
-      certificadoFiscal: false,
-      certificadoCespt: true,
-      predialCorriente: true,
-      luzCorriente: true,
-      infonavitActivo: false
-    },
-    visibility: {
-      publicFields: ['title', 'operation', 'type', 'zone', 'colony', 'price', 'landArea', 'buildArea', 'bedrooms', 'bathrooms', 'description', 'mapsUrl'],
-      advisorFields: ['address', 'cadastralKey', 'processStage', 'infonavitStage', 'processFlags'],
-      directorOnlyFields: ['realFolio', 'partida', 'boundaries', 'advisorId']
-    },
-    price: 1850000,
-    currency: 'MXN',
-    promoNote: '',
-    status: 'APARTADA',
-    landArea: 120,
-    buildArea: 135,
-    bedrooms: 3,
-    bathrooms: 2,
-    hasReel: true,
-    advisorId: 'ASE-01',
-    advisorName: 'Carlos Méndez',
-    coords: { x: 80, y: 63 },
-    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=El+Florido+Tijuana+Baja+California',
-    image:
-      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80',
-    description:
-      'Vivienda totalmente rehabilitada con pisos cerámicos nuevos, herrería de seguridad, impermeabilización reciente y rápida salida a Blvd. Cucapah e Insurgentes.',
-    checklistType: 'Vivienda',
-    checklist: {
-      escrituraInscritaRPPC: true,
-      libreGravamenOCartaSaldo: true,
-      predialAguaLuzAlDia: true,
-      usoSueloHabitacional: true,
-      vidaUtil30Anos: true,
-      habitabilidadYEcotecnologias: true
-    }
-  },
-  {
-    id: 'PROP-004',
-    title: 'Residencia Ejecutiva en Renta — Chapultepec / Hipódromo',
-    operation: 'Renta',
-    type: 'Casa',
-    zone: 'Chapultepec / Hipódromo',
-    colony: 'Col. Chapultepec, Tijuana, B.C.',
-    address: 'Calle Sonora #230, Chapultepec, Tijuana, B.C.',
-    cadastralKey: 'CH-003-0230-14',
-    realFolio: 'FR-TIJ-339180',
-    partida: 'Partida 7781-D Tomo 92',
-    boundaries: 'Norte: 10.00 m con Calle Sonora | Sur: 10.00 m con Lote 8 | Oriente: 20.00 m con Residencia 228 | Poniente: 20.00 m con Residencia 232',
-    processStage: 'Escrituración / Notaría',
-    infonavitStage: 'No aplica (Renta)',
-    processFlags: {
-      apartado: true,
-      contratoPromesa: true,
-      avaluo: true,
-      certificadoHipotecario: true,
-      certificadoFiscal: true,
-      certificadoCespt: true,
-      predialCorriente: true,
-      luzCorriente: true,
-      infonavitActivo: false
-    },
-    visibility: {
-      publicFields: ['title', 'operation', 'type', 'zone', 'colony', 'price', 'landArea', 'buildArea', 'bedrooms', 'bathrooms', 'description', 'mapsUrl'],
-      advisorFields: ['address', 'cadastralKey', 'processStage', 'infonavitStage', 'processFlags'],
-      directorOnlyFields: ['realFolio', 'partida', 'boundaries', 'advisorId']
-    },
-    price: 28000,
-    currency: 'MXN',
-    promoNote: 'Renta mensual • Incluye mantenimiento',
-    status: 'EN PROCESO DE VENTA',
-    landArea: 200,
-    buildArea: 220,
-    bedrooms: 3,
-    bathrooms: 3,
-    hasReel: true,
-    advisorId: 'DIR-01',
-    advisorName: 'Lic. Adriana Arroyo',
-    coords: { x: 45, y: 46 },
-    mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Chapultepec+Tijuana+Baja+California',
-    image:
-      'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=900&q=80',
-    description:
-      'Amplia residencia a minutos de Zona Río y garita de San Ysidro. Cuenta con estudio en planta baja, terraza panorámica, cisterna y cochera eléctrica.',
-    checklistType: 'Vivienda',
-    checklist: {
-      escrituraInscritaRPPC: true,
-      libreGravamenOCartaSaldo: true,
-      predialAguaLuzAlDia: true,
-      usoSueloHabitacional: true,
-      vidaUtil30Anos: true,
-      habitabilidadYEcotecnologias: false
-    }
-  }
-];
-
-const INITIAL_ACCOUNTS = [
-  {
-    id: 'DIR-01',
-    name: 'Lic. Adriana Arroyo',
-    accountType: 'Directora',
-    email: 'lic.adrianainmobiliaria@gmail.com',
-    phone: '664 797 6755',
-    license: 'TIJ20260041',
-    address: 'Tijuana, Baja California, México',
-    hasExperience: true,
-    experienceDuration: 'Más de 10 años en bienes raíces Tijuana',
-    hasCar: true,
-    driverLicense: 'Vigente B.C.',
-    colonies: ['Casa Blanca', 'Las Torres', 'El Pípila', 'Chapultepec', 'Zona Río', 'El Florido'],
-    sharedProperties: '',
-    commissionPct: '5%',
-    doorEnabled: true,
-    infonavitCert: 'EC0903.02 / Asesor Certificado',
-    otherCerts: 'Agente Profesional Inmobiliario Certificado TIJ20260041',
-    appraisalTypes: ['Comercial', 'INFONAVIT'],
-    status: 'Activo',
-    tempPassword: '',
-    passwordHash: 'sha256:8f94e2c1...directora',
-    permissions: {
-      publishDirect: true,
-      changeCriticalStatus: true,
-      viewAllLeads: true,
-      generateContracts: true
-    }
-  },
-  {
-    id: 'ASE-01',
-    name: 'Carlos Méndez',
-    accountType: 'Asesor',
-    email: 'carlos.asesor@visiontijuana.mx',
-    phone: '664 312 8890',
-    license: 'En trámite',
-    address: 'Blvd. Díaz Ordaz #1420, Tijuana, B.C.',
-    hasExperience: true,
-    experienceDuration: '2 años',
-    hasCar: true,
-    driverLicense: 'Licencia Automovilista B.C.',
-    colonies: ['El Florido', 'Mariano Matamoros'],
-    sharedProperties: '',
-    commissionPct: '3%',
-    doorEnabled: false,
-    infonavitCert: 'En proceso EC0903.02',
-    otherCerts: '',
-    appraisalTypes: [],
-    status: 'Activo',
-    tempPassword: '',
-    passwordHash: 'sha256:4a11b7d9...asesor',
-    permissions: {
-      publishDirect: false,
-      changeCriticalStatus: false,
-      viewAllLeads: false,
-      generateContracts: false
-    }
-  },
-  {
-    id: 'ASE-02',
-    name: 'Fernanda Ríos',
-    accountType: 'Asesor',
-    email: 'fernanda.rios@visiontijuana.mx',
-    phone: '664 519 4410',
-    license: 'En trámite',
-    address: 'Av. Paseo de los Héroes #910, Zona Río, Tijuana, B.C.',
-    hasExperience: false,
-    experienceDuration: 'Sin experiencia previa',
-    hasCar: true,
-    driverLicense: 'Vigente',
-    colonies: ['Zona Río', 'Chapultepec'],
-    sharedProperties: '',
-    commissionPct: '3%',
-    doorEnabled: false,
-    infonavitCert: '',
-    otherCerts: '',
-    appraisalTypes: [],
-    status: 'Pendiente de aprobación',
-    tempPassword: '',
-    passwordHash: 'sha256:9c03d8e2...pendiente',
-    permissions: {
-      publishDirect: false,
-      changeCriticalStatus: false,
-      viewAllLeads: false,
-      generateContracts: false
-    }
-  }
-];
-
-const INITIAL_NOTARIES = [
-  {
-    id: 'NOT-01',
-    name: 'Notaría Pública No. 12 de Tijuana',
-    notary: 'Lic. Jorge Alberto Limón',
-    phone: '664 684 2210',
-    email: 'contacto@notaria12tijuana.mx',
-    address: 'Blvd. Sánchez Taboada #10214, Zona Río, Tijuana, B.C.',
-    specialty: 'Escrituración Infonavit, Crediterreno, Compraventa y Poderes'
-  },
-  {
-    id: 'NOT-02',
-    name: 'Notaría Pública No. 7 de Tijuana',
-    notary: 'Lic. María Elena Gastélum',
-    phone: '664 681 5509',
-    email: 'notaria7@tijuananotarios.mx',
-    address: 'Calle Revolución #1450, Zona Centro, Tijuana, B.C.',
-    specialty: 'Sucesiones, Régimen Condominal, Certificaciones y Fideicomisos'
-  }
-];
-
-const INITIAL_APPRAISERS = [
-  {
-    id: 'PER-01',
-    name: 'Ing. Arq. Marco Antonio Robles',
-    license: 'CED-VAL-44910 • Colegio de Valuadores B.C.',
-    phone: '664 622 9981',
-    email: 'mrobles.valuacion@correo.mx',
-    colonies: ['Casa Blanca', 'Las Torres', 'El Pípila', 'El Florido', 'Zona Río'],
-    appraisalTypes: ['Comercial', 'Fiscal / Catastral', 'Bancario / Hipotecario', 'INFONAVIT']
-  },
-  {
-    id: 'PER-02',
-    name: 'Arq. Silvia Elena Núñez',
-    license: 'PER-JUD-19823 • Padrón de Peritos',
-    phone: '664 701 3340',
-    email: 'snunez.peritajes@correo.mx',
-    colonies: ['Chapultepec', 'Hipódromo', 'Playas de Tijuana', 'Zona Río'],
-    appraisalTypes: ['Comercial', 'Fiscal / Catastral', 'Judicial']
-  }
-];
-
-const INITIAL_CONTRACT_TEMPLATES = {
-  'Contrato de Intermediación Inmobiliaria (NOM-247-SE-2021)': {
-    fileName: 'intermediacion_nom247_vision_tijuana.html',
-    fileFormat: 'HTML / Plantilla',
-    body: `CONTRATO DE INTERMEDIACIÓN INMOBILIARIA — NOM-247-SE-2021
-Ciudad: {{CIUDAD_FECHA}}
-Agente / Directora: {{DIRECTORA_NOMBRE}} (Licencia Estatal Folio {{LICENCIA_DIRECTORA}}, Tel: {{TEL_DIRECTORA}}, Correo: {{CORREO_DIRECTORA}})
-
-DATOS DEL VENDEDOR / PROPIETARIO:
-Nombre: {{VENDEDOR_NOMBRE}} | RFC: {{VENDEDOR_RFC}} | CURP: {{VENDEDOR_CURP}}
-
-DATOS DEL COMPRADOR:
-Nombre: {{COMPRADOR_NOMBRE}} | RFC: {{COMPRADOR_RFC}} | CURP: {{COMPRADOR_CURP}}
-
-DATOS DEL INMUEBLE / TERRENO:
-Ubicación: {{INMUEBLE_UBICACION}} | Clave Catastral: {{CLAVE_CATASTRAL}} | Folio Real: {{FOLIO_REAL}} | Partida: {{PARTIDA}}
-Medidas y Colindancias: {{MEDIDAS_COLINDANCIAS}}
-
-CONDICIONES ECONÓMICAS Y FECHAS:
-Monto de Operación: {{MONTO_OPERACION}} | Apartado / Anticipo: {{MONTO_APARTADO}} | Modalidad: {{MODALIDAD_PAGO}}
-Fecha de Firma: {{FECHA_FIRMA}} | Vigencia / Cierre Estimado: {{FECHA_CIERRE}}
-
-CLAUSULADO NOM-247-SE-2021:
-Se hace entrega de Carta de Derechos del Consumidor, Aviso de Privacidad (LFPDPPP) y verificación documental previa.`
-  },
-  'Carta Oferta y Recibo de Apartado': {
-    fileName: 'carta_oferta_apartado_vision.txt',
-    fileFormat: 'TXT / Plantilla',
-    body: `CARTA OFERTA Y RECIBO DE APARTADO INMOBILIARIO
-Fecha: {{FECHA_FIRMA}} — {{CIUDAD_FECHA}}
-
-Oferente / Comprador: {{COMPRADOR_NOMBRE}} (RFC: {{COMPRADOR_RFC}} | CURP: {{COMPRADOR_CURP}})
-Propietario / Vendedor: {{VENDEDOR_NOMBRE}} (RFC: {{VENDEDOR_RFC}} | CURP: {{VENDEDOR_CURP}})
-Inmueble / Terreno: {{INMUEBLE_UBICACION}} (Clave Catastral: {{CLAVE_CATASTRAL}} | Folio Real: {{FOLIO_REAL}})
-Medidas y Colindancias: {{MEDIDAS_COLINDANCIAS}}
-
-Monto Ofertado: {{MONTO_OPERACION}}
-Cantidad Recibida por Apartado: {{MONTO_APARTADO}} ({{MODALIDAD_PAGO}})
-Fecha Límite de Formalización / Promesa: {{FECHA_CIERRE}}
-
-Intermedia: {{DIRECTORA_NOMBRE}} — VISIÓN Inmobiliaria Tijuana (Lic. {{LICENCIA_DIRECTORA}}).`
-  },
-  'Contrato Preparatorio de Promesa de Compraventa': {
-    fileName: 'promesa_compraventa_vision_tijuana.docx.txt',
-    fileFormat: 'DOCX / Plantilla',
-    body: `CONTRATO PREPARATORIO DE PROMESA DE COMPRAVENTA
-Lugar y Fecha: {{CIUDAD_FECHA}} — Fecha de Firma: {{FECHA_FIRMA}}
-
-PROPIETARIO VENDEDOR: {{VENDEDOR_NOMBRE}} — RFC: {{VENDEDOR_RFC}} — CURP: {{VENDEDOR_CURP}}
-COMPRADOR: {{COMPRADOR_NOMBRE}} — RFC: {{COMPRADOR_RFC}} — CURP: {{COMPRADOR_CURP}}
-
-INMUEBLE / TERRENO OBJETO DE LA OPERACIÓN:
-Dirección: {{INMUEBLE_UBICACION}}
-Clave Catastral: {{CLAVE_CATASTRAL}} | Folio Real: {{FOLIO_REAL}} | Partida: {{PARTIDA}}
-Medidas y Colindancias: {{MEDIDAS_COLINDANCIAS}}
-
-PRECIO PACTADO Y ESQUEMA:
-Precio Total: {{MONTO_OPERACION}} | Anticipo / Enganche / Apartado: {{MONTO_APARTADO}} | Esquema: {{MODALIDAD_PAGO}}
-Fecha Compromiso de Escrituración / Cierre: {{FECHA_CIERRE}}
-
-Asesoría y Gestoría: {{DIRECTORA_NOMBRE}} (Lic. {{LICENCIA_DIRECTORA}}, Tel. {{TEL_DIRECTORA}}).`
-  }
+/**
+ * Paleta oficial @vision_arena_azul:
+ * - Arena suave: #F7F3EB y #EFE6D5
+ * - Tarjetas claras: #FCFBF8
+ * - Azul pizarra oscuro: #16324F / #0F243A
+ * - Oro metálico 24k: #C89D3C / #E6C26B
+ */
+const PALETTE = {
+  sandBase: "#F7F3EB",
+  sandWarm: "#EFE6D5",
+  cardSurface: "#FCFBF8",
+  slateNavy: "#16324F",
+  slateNavyDeep: "#0F243A",
+  gold24k: "#C89D3C",
+  goldLight: "#E6C26B",
+  borderSand: "#DFD3BE",
+  textPrimary: "#13293D",
+  textMuted: "#52657A",
 };
 
-const INITIAL_LEADS = [
-  {
-    id: 'LEAD-101',
-    name: 'Roberto Galván',
-    phone: '664 218 4509',
-    channel: 'Chat Web (VIVI)',
-    interest: 'Terreno en El Pípila / Casa Blanca ($1,500,000)',
-    modality: 'Crediterreno Infonavit',
-    muoScore: 'Verde — Pre-calificado',
-    estimatedBudget: 1620000,
-    advisorId: 'DIR-01',
-    notes: 'Tiene 14 bimestres continuos y $280,000 en Subcuenta de Vivienda. Agendó visita sábado 11:00 AM.',
-    createdAt: 'Hoy, 10:15 AM'
-  },
-  {
-    id: 'LEAD-102',
-    name: 'Mariana y Luis Ortega',
-    phone: '664 609 7732',
-    channel: 'Facebook Ads',
-    interest: 'Casa 3 recámaras en Casa Blanca / Las Torres',
-    modality: 'Unamos Créditos Infonavit',
-    muoScore: 'Verde — Pre-calificado',
-    estimatedBudget: 2450000,
-    advisorId: 'DIR-01',
-    notes: 'Pareja con relación laboral activa en Zona Río; buscan escriturar antes de febrero.',
-    createdAt: 'Ayer, 6:40 PM'
-  },
-  {
-    id: 'LEAD-103',
-    name: 'Jorge Salgado',
-    phone: '664 490 1123',
-    channel: 'WhatsApp Business',
-    interest: 'Casa en El Florido',
-    modality: 'Infonavit Individual',
-    muoScore: 'Amarillo — Perfilable',
-    estimatedBudget: 1650000,
-    advisorId: 'ASE-01',
-    notes: 'Requiere liquidar tarjeta menor para mejorar capacidad mensual MUO.',
-    createdAt: 'Hace 2 días'
-  }
-];
+const STORAGE_KEYS = {
+  properties: "vision_tij_properties_v2",
+  users: "vision_tij_users_v2",
+  session: "vision_tij_session_v2",
+  deviceSavedCreds: "vision_tij_device_creds_v2",
+  leads: "vision_tij_leads_v2",
+  captures: "vision_tij_captures_v2",
+  blogPosts: "vision_tij_blog_v2",
+  notaries: "vision_tij_notaries_v2",
+  contractTemplate: "vision_tij_contract_tpl_v2",
+};
 
-const INITIAL_CAPTURES = [
-  {
-    id: 'CAP-01',
-    ownerName: 'Sra. Graciela Domínguez',
-    phone: '664 811 2234',
-    email: 'gdominguez@correo.com',
-    capacity: 'Propietario titular',
-    operation: 'Venta',
-    type: 'Terreno',
-    colony: 'Las Torres Parte Alta, Tijuana',
-    mapsUrl: 'https://maps.google.com',
-    area: '240 m²',
-    expectedPrice: '$1,420,000 MXN',
-    hasDeed: 'Sí, escritura inscrita en RPPC',
-    lienStatus: 'Libre de gravamen',
-    predialPaid: 'Sí, 2026 pagado',
-    notes: 'Cuenta con agua CESPT y luz CFE a pie de calle pavimentada.',
-    receivedAt: 'Hoy, 9:30 AM'
-  }
-];
-
-const BLOG_POSTS = [
-  {
-    id: 'BLOG-1',
-    title: 'Requisitos Crediterreno Infonavit 2026 en Tijuana: Guía paso a paso',
-    category: 'Infonavit & Crediterreno',
-    readTime: '4 min lectura • Vlog sin rostro',
-    summary:
-      'Conoce qué documentos debe tener un terreno en Tijuana (escritura inscrita en RPPC, uso de suelo habitacional, servicios a pie de lote y dictamen fuera de zona de riesgo) antes de ofertar.',
-    videoScriptHook: '¿Sabías que sí puedes comprar terreno en Tijuana con tu crédito Infonavit?'
-  },
-  {
-    id: 'BLOG-2',
-    title: 'Modelo Único de Originación (MUO): Cómo calcula Infonavit tu monto real',
-    category: 'Pre-calificación 2026',
-    readTime: '3 min lectura • Reel educativo',
-    summary:
-      'Explicamos cómo influyen tu edad + plazo, continuidad laboral, saldo de Subcuenta de Vivienda y nivel de endeudamiento en tu capacidad de compra.',
-    videoScriptHook: 'Antes de visitar casas en Tijuana, revisa estos 3 números en tu precalificación.'
-  },
-  {
-    id: 'BLOG-3',
-    title: 'Zonas con mayor plusvalía en Tijuana: Casa Blanca, Las Torres y El Florido',
-    category: 'Mercado Local Tijuana',
-    readTime: '5 min lectura • Análisis de zona',
-    summary:
-      'Comparativa de conectividad vial, servicios urbanos y proyección de crecimiento para compradores patrimoniales e inversionistas locales.',
-    videoScriptHook: 'Tres puntos clave que están impulsando la plusvalía al este de Tijuana.'
-  }
-];
-
-// ============================================================================
-// UTILIDADES
-// ============================================================================
-function evaluatePropertyChecklist(property) {
-  const entries = Object.values(property.checklist || {});
-  const total = entries.length || 1;
-  const passed = entries.filter(Boolean).length;
-  const percentage = Math.round((passed / total) * 100);
-  const isReady = percentage === 100;
-  const label =
-    property.checklistType === 'Terreno'
-      ? isReady
-        ? 'Apta Crediterreno'
-        : 'Terreno en Revisión'
-      : isReady
-      ? 'Apta Infonavit'
-      : 'Condicionada / Contado';
-
-  return { passed, total, percentage, isReady, label };
-}
-
-function formatMoney(amount, currency = 'MXN') {
-  return new Intl.NumberFormat('es-MX', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0
-  }).format(Number(amount) || 0);
-}
-
-function loadInitialState() {
+// Codificación/ofuscación local para credenciales guardadas en este dispositivo (no criptografía de servidor)
+function encodeDeviceCreds(username, password) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
+    const payload = JSON.stringify({ u: username, p: password, savedAt: Date.now() });
+    return btoa(unescape(encodeURIComponent(payload)));
+  } catch {
+    return "";
+  }
+}
+
+function decodeDeviceCreds(raw) {
+  if (!raw || typeof raw !== "string") return null;
+  try {
+    const json = decodeURIComponent(escape(atob(raw)));
+    const parsed = JSON.parse(json);
+    if (parsed && typeof parsed.u === "string" && typeof parsed.p === "string") {
+      return { username: parsed.u, password: parsed.p };
+    }
+    return null;
   } catch {
     return null;
   }
 }
 
-// ============================================================================
-// COMPONENTE PRINCIPAL
-// ============================================================================
+function formatMoney(amount, currency = "MXN") {
+  const num = Number(amount || 0);
+  return `${num.toLocaleString("es-MX")} ${currency}`;
+}
+
+function safeLoad(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function safeSave(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignorar errores de cuota de almacenamiento
+  }
+}
+
+// Logotipo SVG oficial en oro metálico 24k
+function VisionLogo({ size = 44, showSubtext = true }) {
+  return (
+    <div className="flex items-center gap-3 select-none">
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 100 100"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="shrink-0"
+        aria-label="Logotipo VISIÓN Inmobiliaria Tijuana"
+      >
+        <defs>
+          <linearGradient id="gold24kGrad" x1="12" y1="10" x2="88" y2="92" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#F5D982" />
+            <stop offset="48%" stopColor="#C89D3C" />
+            <stop offset="100%" stopColor="#946B18" />
+          </linearGradient>
+        </defs>
+        <rect
+          x="3"
+          y="3"
+          width="94"
+          height="94"
+          rx="18"
+          fill="#0F243A"
+          stroke="url(#gold24kGrad)"
+          strokeWidth="2.5"
+        />
+        <circle cx="50" cy="34" r="10" fill="url(#gold24kGrad)" />
+        <g stroke="url(#gold24kGrad)" strokeWidth="2.2" strokeLinecap="round">
+          <line x1="50" y1="13" x2="50" y2="20" />
+          <line x1="34" y1="18" x2="38" y2="23" />
+          <line x1="66" y1="18" x2="62" y2="23" />
+          <line x1="25" y1="30" x2="31" y2="32" />
+          <line x1="75" y1="30" x2="69" y2="32" />
+          <line x1="29" y1="42" x2="35" y2="39" />
+          <line x1="71" y1="42" x2="65" y2="39" />
+        </g>
+        <path
+          d="M33 49L50 37L67 49V66H33V49Z"
+          fill="#0F243A"
+          stroke="url(#gold24kGrad)"
+          strokeWidth="2.8"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M46 66V55C46 52.8 47.8 51 50 51C52.2 51 54 52.8 54 55V66"
+          stroke="url(#gold24kGrad)"
+          strokeWidth="2.3"
+          strokeLinecap="round"
+        />
+        <path
+          d="M24 68C33 62 42 73 51 67C60 61 68 71 77 65"
+          stroke="url(#gold24kGrad)"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        />
+        <path
+          d="M17 22L50 84L83 22"
+          stroke="url(#gold24kGrad)"
+          strokeWidth="5.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+
+      <div className="leading-tight">
+        <div className="font-serif text-base sm:text-lg font-bold tracking-wide text-[#F7F3EB]">
+          VISIÓN <span className="text-[#E6C26B] font-semibold">Inmobiliaria Tijuana</span>
+        </div>
+        {showSubtext && (
+          <div className="text-[11px] tracking-wider uppercase text-[#DFD3BE]">
+            RED VISION inmobiliaria • Lic. Adriana Arroyo • Fol. TIJ20260041
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const INITIAL_USERS = [
+  {
+    id: "USR-DIR-01",
+    nombre: "Lic. Adriana Arroyo",
+    usuario: "adrianadirectora",
+    password: "", // Nunca precargada ni expuesta en UI
+    rol: "Directora",
+    folio: "TIJ20260041",
+    telefono: "664 797 6755",
+    correo: "lic.adrianainmobiliaria@gmail.com",
+    estado: "Aprobado",
+    bolsaInmobiliaria: true,
+    comisionCompartidaPct: 50,
+    permisos: {
+      verInventarioExterno: true,
+      publicarPropiedades: true,
+      gestionarFueraBolsa: true,
+      editarPermisos: true,
+      verDatosSensibles: true,
+    },
+  },
+  {
+    id: "USR-ASE-02",
+    nombre: "Sofía Castellanos",
+    usuario: "sofiacomercial",
+    password: "",
+    rol: "Asesor",
+    folio: "ASE-TIJ-02",
+    telefono: "664 312 4419",
+    correo: "sofia.visiontij@ejemplo.mx",
+    estado: "Aprobado",
+    bolsaInmobiliaria: true,
+    comisionCompartidaPct: 35,
+    permisos: {
+      verInventarioExterno: true,
+      publicarPropiedades: true,
+      gestionarFueraBolsa: false,
+      editarPermisos: false,
+      verDatosSensibles: true,
+    },
+  },
+  {
+    id: "USR-COL-03",
+    nombre: "Javier Espinoza",
+    usuario: "javiercampo",
+    password: "",
+    rol: "Colaborador",
+    folio: "COL-TIJ-03",
+    telefono: "664 509 8820",
+    correo: "javier.visiontij@ejemplo.mx",
+    estado: "Aprobado",
+    bolsaInmobiliaria: true,
+    comisionCompartidaPct: 25,
+    permisos: {
+      verInventarioExterno: false,
+      publicarPropiedades: false,
+      gestionarFueraBolsa: false,
+      editarPermisos: false,
+      verDatosSensibles: false,
+    },
+  },
+  {
+    id: "USR-AGT-04",
+    nombre: "Mtro. Carlos Mendoza",
+    usuario: "carlosagente",
+    password: "",
+    rol: "Agente Profesional",
+    folio: "LIC-BC-2026-884",
+    telefono: "664 810 2290",
+    correo: "carlos.agente@ejemplo.mx",
+    estado: "Aprobado",
+    bolsaInmobiliaria: true,
+    comisionCompartidaPct: 40,
+    permisos: {
+      verInventarioExterno: true,
+      publicarPropiedades: true,
+      gestionarFueraBolsa: false,
+      editarPermisos: false,
+      verDatosSensibles: false,
+    },
+  },
+  {
+    id: "USR-PER-05",
+    nombre: "Ing. Arq. Patricia Valdés",
+    usuario: "patriciaperito",
+    password: "",
+    rol: "Perito",
+    folio: "PER-VAL-TIJ-109",
+    telefono: "664 622 7731",
+    correo: "patricia.perito@ejemplo.mx",
+    estado: "Aprobado",
+    bolsaInmobiliaria: false,
+    comisionCompartidaPct: 0,
+    permisos: {
+      verInventarioExterno: true,
+      publicarPropiedades: false,
+      gestionarFueraBolsa: false,
+      editarPermisos: false,
+      verDatosSensibles: true,
+    },
+  },
+];
+
+const INITIAL_PROPERTIES = [
+  {
+    id: "PROP-TIJ-104",
+    titulo: "Residencia Ejecutiva en Renta — Chapultepec / Hipódromo",
+    operacion: "Renta",
+    tipo: "Residencia",
+    municipio: "Tijuana",
+    zona: "Chapultepec",
+    colonia: "Chapultepec / Hipódromo",
+    precio: 28000,
+    moneda: "MXN",
+    periodo: "/ mes",
+    terrenoM2: 200,
+    construccionM2: 220,
+    recamaras: 3,
+    banos: 3,
+    estacionamientos: 2,
+    estatus: "Disponible próximamente",
+    bolsaInmobiliaria: true,
+    comisionPorcentaje: 4,
+    propietarioId: "USR-DIR-01",
+    asesorAsignado: "Lic. Adriana Arroyo",
+    visibilidad: {
+      direccionExacta: "Asesor",
+      claveCatastral: "Solo Directora",
+      folioReal: "Solo Directora",
+      partida: "Solo Directora",
+      colindancias: "Asesor",
+      etapaInfonavit: "Asesor",
+    },
+    datosPrivados: {
+      direccionExacta: "Blvd. Agua Caliente / Privada Chapultepec #412, Tijuana, B.C.",
+      claveCatastral: "CH-412-098-11",
+      folioReal: "FR-TIJ-884120",
+      partida: "P-10492-2025",
+      colindancias: "Norte 10m con Privada; Sur 10m con área común; Oriente 20m; Poniente 20m.",
+      etapaInfonavit: "Operación patrimonial / avalúo vigente",
+    },
+    googleMapsPinUrl: "https://maps.google.com/?q=32.5112,-117.0085",
+    century21RefUrl: "https://www.century21mexico.com/propiedades/tijuana-baja-california",
+    videoLinks: [
+      { canal: "Facebook Reel", url: "https://facebook.com/reel/vision-tijuana-104" },
+      { canal: "Instagram Reel", url: "https://instagram.com/reel/vision-tijuana-104" },
+    ],
+    imagenes: [
+      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80",
+    ],
+    mapX: 44,
+    mapY: 43,
+    descripcion:
+      "Residencia en zona consolidada de Tijuana con acceso ágil hacia Zona Río e Hipódromo. Se coordina visita previa verificación de perfil.",
+    reelGuion:
+      "Voz en off (sin rostro): 'En Chapultepec, Tijuana, residencia de 220 m² cerca de Hipódromo y Zona Río. Agenda con validación previa.'",
+  },
+  {
+    id: "PROP-TIJ-101",
+    titulo: "Residencia en Privada — Casa Blanca / Las Torres",
+    operacion: "Venta",
+    tipo: "Casa",
+    municipio: "Tijuana",
+    zona: "Casa Blanca",
+    colonia: "Casa Blanca / Las Torres",
+    precio: 2350000,
+    moneda: "MXN",
+    periodo: "",
+    terrenoM2: 135,
+    construccionM2: 148,
+    recamaras: 3,
+    banos: 2.5,
+    estacionamientos: 2,
+    estatus: "Disponible",
+    bolsaInmobiliaria: true,
+    comisionPorcentaje: 5,
+    propietarioId: "USR-DIR-01",
+    asesorAsignado: "Sofía Castellanos",
+    visibilidad: {
+      direccionExacta: "Asesor",
+      claveCatastral: "Solo Directora",
+      folioReal: "Solo Directora",
+      partida: "Solo Directora",
+      colindancias: "Asesor",
+      etapaInfonavit: "Asesor",
+    },
+    datosPrivados: {
+      direccionExacta: "Privada Las Torres #88, Casa Blanca, Tijuana, B.C.",
+      claveCatastral: "CB-880-304-07",
+      folioReal: "FR-TIJ-773019",
+      partida: "P-08831-2024",
+      colindancias: "Norte 7.5m con calle interna; Sur 7.5m con lote 19; Oriente 18m; Poniente 18m.",
+      etapaInfonavit: "Pre-calificación MUO 1060+ y avalúo listo para notaría",
+    },
+    googleMapsPinUrl: "https://maps.google.com/?q=32.4875,-116.9240",
+    century21RefUrl: "https://www.century21mexico.com/propiedades/tijuana-baja-california",
+    videoLinks: [
+      { canal: "Instagram Reel", url: "https://instagram.com/reel/vision-casablanca-101" },
+    ],
+    imagenes: [
+      "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80",
+    ],
+    mapX: 64,
+    mapY: 63,
+    descripcion:
+      "Casa en privada con acceso controlado en el corredor Casa Blanca / Las Torres. Apta para crédito Infonavit (MUO), Cofinavit, bancario o contado.",
+    reelGuion:
+      "Voz en off (sin rostro): 'Entre Casa Blanca y Las Torres, vivienda en privada de 148 m² con opción Infonavit o crédito bancario.'",
+  },
+  {
+    id: "PROP-TIJ-102",
+    titulo: "Casa Remodelada en Privada — El Florido",
+    operacion: "Venta",
+    tipo: "Casa",
+    municipio: "Tijuana",
+    zona: "El Florido",
+    colonia: "El Florido / Zona Este",
+    precio: 1850000,
+    moneda: "MXN",
+    periodo: "",
+    terrenoM2: 120,
+    construccionM2: 135,
+    recamaras: 3,
+    banos: 2,
+    estacionamientos: 2,
+    estatus: "En proceso de renta",
+    bolsaInmobiliaria: false,
+    comisionPorcentaje: 5,
+    propietarioId: "USR-ASE-02",
+    asesorAsignado: "Sofía Castellanos",
+    visibilidad: {
+      direccionExacta: "Solo Directora",
+      claveCatastral: "Solo Directora",
+      folioReal: "Solo Directora",
+      partida: "Solo Directora",
+      colindancias: "Solo Directora",
+      etapaInfonavit: "Asesor",
+    },
+    datosPrivados: {
+      direccionExacta: "Circuito El Florido #219, Tijuana, B.C.",
+      claveCatastral: "FL-219-550-02",
+      folioReal: "FR-TIJ-652910",
+      partida: "P-05120-2023",
+      colindancias: "Norte 6.67m; Sur 6.67m; Oriente 18m; Poniente 18m.",
+      etapaInfonavit: "Revisión de liberación de gravamen y expediente notarial",
+    },
+    googleMapsPinUrl: "https://maps.google.com/?q=32.4750,-116.8690",
+    century21RefUrl: "https://www.century21mexico.com/propiedades/tijuana-baja-california",
+    videoLinks: [
+      { canal: "Facebook Reel", url: "https://facebook.com/reel/vision-florido-102" },
+    ],
+    imagenes: [
+      "https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=900&q=80",
+    ],
+    mapX: 80,
+    mapY: 75,
+    descripcion:
+      "Propiedad remodelada en El Florido con seguimiento documental y estatus de operación actualizado.",
+    reelGuion:
+      "Voz en off (sin rostro): 'En El Florido, Tijuana: espacios remodelados y acompañamiento notarial en cada etapa.'",
+  },
+  {
+    id: "PROP-TIJ-103",
+    titulo: "Terreno Habitacional — 2 min de Casa Blanca y Las Torres",
+    operacion: "Venta",
+    tipo: "Terreno",
+    municipio: "Tijuana",
+    zona: "Casa Blanca",
+    colonia: "Cerca de Casa Blanca y Las Torres",
+    precio: 1120000,
+    moneda: "MXN",
+    periodo: "",
+    terrenoM2: 180,
+    construccionM2: 0,
+    recamaras: 0,
+    banos: 0,
+    estacionamientos: 2,
+    estatus: "Disponible",
+    bolsaInmobiliaria: true,
+    comisionPorcentaje: 6,
+    propietarioId: "USR-DIR-01",
+    asesorAsignado: "Lic. Adriana Arroyo",
+    visibilidad: {
+      direccionExacta: "Asesor",
+      claveCatastral: "Solo Directora",
+      folioReal: "Solo Directora",
+      partida: "Solo Directora",
+      colindancias: "Asesor",
+      etapaInfonavit: "Asesor",
+    },
+    datosPrivados: {
+      direccionExacta: "Fracción San Antonio / 2 min Casa Blanca y Las Torres, Tijuana, B.C.",
+      claveCatastral: "CB-180-901-14",
+      folioReal: "FR-TIJ-910442",
+      partida: "P-11904-2026",
+      colindancias: "Norte 10m; Sur 10m; Oriente 18m; Poniente 18m.",
+      etapaInfonavit: "Terreno / crédito directo o contado con escritura",
+    },
+    googleMapsPinUrl: "https://maps.google.com/?q=32.4910,-116.9180",
+    century21RefUrl: "https://www.century21mexico.com/propiedades/tijuana-baja-california",
+    videoLinks: [
+      { canal: "Instagram Reel", url: "https://instagram.com/reel/vision-terreno-103" },
+    ],
+    imagenes: [
+      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80",
+    ],
+    mapX: 69,
+    mapY: 57,
+    descripcion:
+      "Terreno de 180 m² a 2 minutos de Casa Blanca y Las Torres con acceso rápido y proyección patrimonial en Tijuana.",
+    reelGuion:
+      "Voz en off (sin rostro): 'A 2 minutos de Casa Blanca y Las Torres: 180 m² para proyecto habitacional en Tijuana.'",
+  },
+  {
+    id: "PROP-TIJ-105",
+    titulo: "Departamento en Renta — Zona Río / Paseo de los Héroes",
+    operacion: "Renta",
+    tipo: "Departamento",
+    municipio: "Tijuana",
+    zona: "Zona Río",
+    colonia: "Zona Río Tijuana",
+    precio: 22500,
+    moneda: "MXN",
+    periodo: "/ mes",
+    terrenoM2: 95,
+    construccionM2: 95,
+    recamaras: 2,
+    banos: 2,
+    estacionamientos: 1,
+    estatus: "Contrato por vencer",
+    bolsaInmobiliaria: true,
+    comisionPorcentaje: 4,
+    propietarioId: "USR-DIR-01",
+    asesorAsignado: "Lic. Adriana Arroyo",
+    visibilidad: {
+      direccionExacta: "Asesor",
+      claveCatastral: "Solo Directora",
+      folioReal: "Solo Directora",
+      partida: "Solo Directora",
+      colindancias: "Solo Directora",
+      etapaInfonavit: "Asesor",
+    },
+    datosPrivados: {
+      direccionExacta: "Av. Paseo de los Héroes #1050, Zona Río, Tijuana, B.C.",
+      claveCatastral: "ZR-105-412-09",
+      folioReal: "FR-TIJ-551092",
+      partida: "P-04321-2024",
+      colindancias: "Unidad 4B, nivel 4, con cajón asignado.",
+      etapaInfonavit: "Contrato vigente próximo a vencer; lista de espera calificada",
+    },
+    googleMapsPinUrl: "https://maps.google.com/?q=32.5268,-117.0182",
+    century21RefUrl: "https://www.century21mexico.com/propiedades/tijuana-baja-california",
+    videoLinks: [],
+    imagenes: [
+      "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=80",
+    ],
+    mapX: 38,
+    mapY: 29,
+    descripcion:
+      "Departamento en Zona Río con conectividad directa a garitas y vialidades principales. Estatus de contrato próximo a vencer.",
+    reelGuion:
+      "Voz en off (sin rostro): 'En Zona Río, Tijuana: ubicación céntrica con seguimiento puntual de disponibilidad.'",
+  },
+  {
+    id: "PROP-TIJ-106",
+    titulo: "Casa Familiar — Playas de Tijuana Sección Costa",
+    operacion: "Renta",
+    tipo: "Casa",
+    municipio: "Tijuana",
+    zona: "Playas de Tijuana",
+    colonia: "Playas de Tijuana",
+    precio: 24000,
+    moneda: "MXN",
+    periodo: "/ mes",
+    terrenoM2: 160,
+    construccionM2: 155,
+    recamaras: 3,
+    banos: 2,
+    estacionamientos: 2,
+    estatus: "Rentada",
+    bolsaInmobiliaria: false,
+    comisionPorcentaje: 4,
+    propietarioId: "USR-DIR-01",
+    asesorAsignado: "Lic. Adriana Arroyo",
+    visibilidad: {
+      direccionExacta: "Solo Directora",
+      claveCatastral: "Solo Directora",
+      folioReal: "Solo Directora",
+      partida: "Solo Directora",
+      colindancias: "Solo Directora",
+      etapaInfonavit: "Solo Directora",
+    },
+    datosPrivados: {
+      direccionExacta: "Paseo Ensenada #612, Playas de Tijuana, B.C.",
+      claveCatastral: "PT-612-201-05",
+      folioReal: "FR-TIJ-332190",
+      partida: "P-02987-2023",
+      colindancias: "Frente 8m sobre vialidad local; fondo 20m.",
+      etapaInfonavit: "Rentada con contrato vigente",
+    },
+    googleMapsPinUrl: "https://maps.google.com/?q=32.5335,-117.1225",
+    century21RefUrl: "https://www.century21mexico.com/propiedades/tijuana-baja-california",
+    videoLinks: [],
+    imagenes: [
+      "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=900&q=80",
+    ],
+    mapX: 16,
+    mapY: 56,
+    descripcion:
+      "Propiedad ubicada en Playas de Tijuana actualmente rentada; disponible para consulta de referencia de mercado.",
+    reelGuion:
+      "Voz en off (sin rostro): 'En Playas de Tijuana, referencia de mercado y administración profesional.'",
+  },
+];
+
+const INITIAL_LEADS = [
+  {
+    id: "LEAD-TIJ-01",
+    nombre: "Valeria Soto",
+    canal: "WhatsApp",
+    telefono: "664 310 8821",
+    interes: "PROP-TIJ-101 • Casa Blanca / Las Torres",
+    presupuesto: 2350000,
+    ingresoMensual: 54000,
+    deudaMensual: 8500,
+    puntajeMuo: 1090,
+    mopScore: 1,
+    buroAlCorriente: true,
+    asesor: "Sofía Castellanos",
+    etapa: "Pre-Calificado MUO",
+    notas: "Solicitó ubicación y recorrido; cumple requisitos iniciales.",
+  },
+  {
+    id: "LEAD-TIJ-02",
+    nombre: "Rodrigo Beltrán",
+    canal: "Facebook",
+    telefono: "664 592 4410",
+    interes: "PROP-TIJ-103 • Terreno cerca de Casa Blanca y Las Torres",
+    presupuesto: 1150000,
+    ingresoMensual: 29000,
+    deudaMensual: 14500,
+    puntajeMuo: 940,
+    mopScore: 4,
+    buroAlCorriente: false,
+    asesor: "Lic. Adriana Arroyo",
+    etapa: "En Revisión / Filtro",
+    notas: "DTI elevado y MOP 4; requiere orientación previa.",
+  },
+  {
+    id: "LEAD-TIJ-03",
+    nombre: "Daniela Ríos",
+    canal: "Instagram",
+    telefono: "664 701 1934",
+    interes: "PROP-TIJ-104 • Chapultepec / Hipódromo",
+    presupuesto: 28000,
+    ingresoMensual: 78000,
+    deudaMensual: 9000,
+    puntajeMuo: 1120,
+    mopScore: 1,
+    buroAlCorriente: true,
+    asesor: "Lic. Adriana Arroyo",
+    etapa: "Cita Agendada",
+    notas: "Solvencia comprobable para renta en Chapultepec.",
+  },
+];
+
+const INITIAL_CAPTURES = [
+  {
+    id: "CAP-TIJ-201",
+    propietario: "Roberto Navarro",
+    telefono: "664 402 9918",
+    operacion: "Venta",
+    tipo: "Terreno",
+    colonia: "Cerca de Casa Blanca y Las Torres, Tijuana",
+    precioSolicitado: 1180000,
+    terrenoM2: 180,
+    construccionM2: 0,
+    bolsaInmobiliaria: true,
+    comisionPorcentaje: 6,
+    estado: "Pendiente de Aprobación",
+    notas: "Escritura pública y predial al corriente; pendiente validar colindancias.",
+  },
+];
+
+const INITIAL_BLOG = [
+  {
+    id: "BLOG-01",
+    titulo: "Guía Infonavit 2026 y Puntaje MUO en Tijuana, B.C.",
+    categoria: "Crédito & Escrituración",
+    estado: "En Construcción",
+    resumen:
+      "Claves prácticas para revisar tu puntaje MUO, historial crediticio, gastos notariales y tiempos en Tijuana.",
+    guionReel:
+      "Gancho: '¿Vas a tramitar Infonavit en Tijuana este 2026?' Paso 1: revisa tu puntaje MUO y buró. Paso 2: verifica escritura y avalúo. Paso 3: planea gastos notariales.",
+  },
+  {
+    id: "BLOG-02",
+    titulo: "Casa Blanca, Las Torres y El Florido: Conectividad y Plusvalía",
+    categoria: "Zonas de Tijuana",
+    estado: "En Construcción",
+    resumen:
+      "Análisis de accesos, demanda habitacional, terrenos y viviendas en privada en Tijuana.",
+    guionReel:
+      "Gancho: '¿Qué revisar antes de comprar casa o terreno cerca de Casa Blanca y Las Torres?' Revisa vialidades, régimen de privada y documentación registral.",
+  },
+];
+
+const INITIAL_NOTARIES_EXPERTS = [
+  {
+    id: "NOT-01",
+    nombre: "Notaría Pública No. 14 — Tijuana, B.C.",
+    especialidad: "Escrituración, Cancelación de Hipoteca y Compraventa",
+    contacto: "Zona Río / Tijuana, B.C.",
+    telefono: "664 684 0000",
+  },
+  {
+    id: "PER-01",
+    nombre: "Ing. Arq. Patricia Valdés — Perito Valuador",
+    especialidad: "Avalúo Comercial, Infonavit y Dictamen Técnico en Tijuana",
+    contacto: "Folio PER-VAL-TIJ-109 • Tijuana, B.C.",
+    telefono: "664 622 7731",
+  },
+];
+
+const DEFAULT_CONTRACT_TEMPLATE = `CONTRATO DE INTERMEDIACIÓN INMOBILIARIA Y PROMESA DE COMPRAVENTA
+VISIÓN Inmobiliaria Tijuana (RED VISION inmobiliaria) — Lic. Adriana Arroyo (Folio Estatal TIJ20260041)
+Plaza: Tijuana, Baja California, México | Tel/WhatsApp: 664 797 6755 | lic.adrianainmobiliaria@gmail.com
+
+CLÁUSULA PRIMERA (PARTES): Comparecen por una parte el Propietario/Vendedor y por otra parte el Adquirente/Prospecto, con la intermediación de VISIÓN Inmobiliaria Tijuana (RED VISION inmobiliaria).
+CLÁUSULA SEGUNDA (INMUEBLE): {{INMUEBLE}}, ubicado en Tijuana, Baja California, con precio de operación de {{PRECIO}}.
+CLÁUSULA TERCERA (BOLSA INMOBILIARIA Y COMISIÓN): Cuando el inmueble participe en BOLSA INMOBILIARIA, la comisión pactada ({{COMISION_PCT}}% sobre el valor final de venta) se distribuye conforme a los acuerdos registrados entre las partes intervinientes.
+CLÁUSULA CUARTA (ESCRITURACIÓN Y NOTARÍA): La formalización se realizará en escritura pública ante notaría en Tijuana, B.C., sujeta a verificación registral, fiscal y crediticia (incluyendo Infonavit / MUO cuando aplique).`;
+
+const TIJUANA_ZONES = [
+  { nombre: "Playas de Tijuana", x: 15, y: 56 },
+  { nombre: "Zona Río", x: 38, y: 28 },
+  { nombre: "Chapultepec", x: 43, y: 42 },
+  { nombre: "Casa Blanca", x: 64, y: 63 },
+  { nombre: "Las Torres", x: 73, y: 67 },
+  { nombre: "El Florido", x: 81, y: 75 },
+];
+
+const RENTAL_STATUSES = [
+  "Disponible",
+  "En proceso de renta",
+  "Rentada",
+  "Contrato por vencer",
+  "Disponible próximamente",
+];
+
+const PREVIEW_MODES = [
+  { id: "directora", label: "Vista Real Directora", role: "Directora" },
+  { id: "publico", label: "Ver como Público", role: "Público" },
+  { id: "asesor", label: "Ver como Asesor", role: "Asesor" },
+  { id: "colaborador", label: "Ver como Colaborador", role: "Colaborador" },
+  { id: "agente", label: "Ver como Agente Profesional", role: "Agente Profesional" },
+  { id: "perito", label: "Ver como Perito", role: "Perito" },
+];
+
 export default function App() {
-  const saved = useMemo(() => loadInitialState(), []);
-
-  const [activeTab, setActiveTab] = useState('catalogo');
-  const [legalModal, setLegalModal] = useState(null); // 'nom247' | 'etica' | 'privacidad' | null
-
-  // Estado de sesión RBAC (nunca precarga usuario/contraseña de directora)
-  const [currentUser, setCurrentUser] = useState(null);
-  const [showLoginModal, setShowLoginModal] = useState(false);
-  const [loginEmail, setLoginEmail] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
-  const [rememberDeviceUser, setRememberDeviceUser] = useState(false);
-  const [loginError, setLoginError] = useState('');
-
-  // Datos principales persistidos en localStorage
-  const [properties, setProperties] = useState(saved?.properties || INITIAL_PROPERTIES);
-  const [accounts, setAccounts] = useState(saved?.accounts || INITIAL_ACCOUNTS);
-  const [leads, setLeads] = useState(saved?.leads || INITIAL_LEADS);
-  const [captures, setCaptures] = useState(saved?.captures || INITIAL_CAPTURES);
-  const [notaries, setNotaries] = useState(saved?.notaries || INITIAL_NOTARIES);
-  const [appraisers, setAppraisers] = useState(saved?.appraisers || INITIAL_APPRAISERS);
-  const [contractTemplates, setContractTemplates] = useState(
-    saved?.contractTemplates || INITIAL_CONTRACT_TEMPLATES
+  // Persistencia en localStorage
+  const [properties, setProperties] = useState(() =>
+    safeLoad(STORAGE_KEYS.properties, INITIAL_PROPERTIES)
+  );
+  const [users, setUsers] = useState(() => safeLoad(STORAGE_KEYS.users, INITIAL_USERS));
+  const [session, setSession] = useState(() =>
+    safeLoad(STORAGE_KEYS.session, { isAuthenticated: false, userId: null })
+  );
+  const [deviceSavedCreds, setDeviceSavedCreds] = useState(() =>
+    safeLoad(STORAGE_KEYS.deviceSavedCreds, null)
+  );
+  const [leads, setLeads] = useState(() => safeLoad(STORAGE_KEYS.leads, INITIAL_LEADS));
+  const [captures, setCaptures] = useState(() =>
+    safeLoad(STORAGE_KEYS.captures, INITIAL_CAPTURES)
+  );
+  const [blogPosts] = useState(() => safeLoad(STORAGE_KEYS.blogPosts, INITIAL_BLOG));
+  const [notaries] = useState(() => safeLoad(STORAGE_KEYS.notaries, INITIAL_NOTARIES_EXPERTS));
+  const [contractTemplate, setContractTemplate] = useState(() =>
+    safeLoad(STORAGE_KEYS.contractTemplate, DEFAULT_CONTRACT_TEMPLATE)
   );
 
-  // Sincronización automática a localStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          properties,
-          accounts,
-          leads,
-          captures,
-          notaries,
-          appraisers,
-          contractTemplates
-        })
-      );
-    } catch {
-      // Ignorar si excede cuota
-    }
-  }, [properties, accounts, leads, captures, notaries, appraisers, contractTemplates]);
+  useEffect(() => safeSave(STORAGE_KEYS.properties, properties), [properties]);
+  useEffect(() => safeSave(STORAGE_KEYS.users, users), [users]);
+  useEffect(() => safeSave(STORAGE_KEYS.session, session), [session]);
+  useEffect(() => safeSave(STORAGE_KEYS.deviceSavedCreds, deviceSavedCreds), [deviceSavedCreds]);
+  useEffect(() => safeSave(STORAGE_KEYS.leads, leads), [leads]);
+  useEffect(() => safeSave(STORAGE_KEYS.captures, captures), [captures]);
+  useEffect(() => safeSave(STORAGE_KEYS.blogPosts, blogPosts), [blogPosts]);
+  useEffect(() => safeSave(STORAGE_KEYS.notaries, notaries), [notaries]);
+  useEffect(() => safeSave(STORAGE_KEYS.contractTemplate, contractTemplate), [contractTemplate]);
 
-  // Al abrir INICIAR SESIÓN, solo precarga correo si el usuario marcó "Recordar en este dispositivo"
-  // y NUNCA precarga la contraseña de directora
-  const openLoginModal = () => {
-    setLoginError('');
-    setLoginPassword('');
-    try {
-      const remembered = localStorage.getItem(`${STORAGE_KEY}_remembered_email`) || '';
-      if (remembered && remembered.toLowerCase() !== 'lic.adrianainmobiliaria@gmail.com') {
-        setLoginEmail(remembered);
-        setRememberDeviceUser(true);
-      } else {
-        setLoginEmail('');
-        setRememberDeviceUser(false);
-      }
-    } catch {
-      setLoginEmail('');
-    }
-    setShowLoginModal(true);
+  // Navegación principal
+  const [activeTab, setActiveTab] = useState("comprar"); // 'comprar' | 'vender' | 'blog' | 'notarias' | 'crear-cuenta' | 'crm'
+  const [previewMode, setPreviewMode] = useState("directora"); // 'directora' | 'publico' | 'asesor' | 'colaborador' | 'agente' | 'perito'
+
+  // Modales y notificaciones
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [detailProperty, setDetailProperty] = useState(null);
+  const [toastMsg, setToastMsg] = useState(null);
+  const [copiedKey, setCopiedKey] = useState(null);
+
+  const notify = (text) => {
+    setToastMsg(text);
+    setTimeout(() => setToastMsg(null), 3200);
   };
 
-  // Filtros catálogo y mapa estilo Century 21
-  const [filterOperation, setFilterOperation] = useState('Todas');
-  const [filterType, setFilterType] = useState('Todos');
-  const [filterZone, setFilterZone] = useState('Todas');
-  const [filterBedrooms, setFilterBedrooms] = useState('Todas');
-  const [filterQuery, setFilterQuery] = useState('');
-  const [sortBy, setSortBy] = useState('recientes');
-  const [showMap, setShowMap] = useState(true);
-  const [searchOnMapMove, setSearchOnMapMove] = useState(true);
-  const [mapZoom, setMapZoom] = useState(1);
-  const [mapPan, setMapPan] = useState({ x: 0, y: 0 });
-  const [isDraggingMap, setIsDraggingMap] = useState(false);
-  const dragStartRef = useRef({ x: 0, y: 0 });
-  const [selectedPinId, setSelectedPinId] = useState('PROP-001');
-  const [hoveredPropId, setHoveredPropId] = useState(null);
-  const [selectedPropertyDetail, setSelectedPropertyDetail] = useState(null);
+  // Usuario real autenticado
+  const realUser = useMemo(() => {
+    if (!session?.isAuthenticated || !session?.userId) return null;
+    return users.find((u) => u.id === session.userId) || null;
+  }, [session, users]);
 
-  // Agente Virtual 24/7 VIVI
-  const [viviOpen, setViviOpen] = useState(false);
-  const [viviStep, setViviStep] = useState(0);
-  const [viviLeadDraft, setViviLeadDraft] = useState({
-    intent: '',
-    zone: '',
-    paymentMethod: '',
-    budgetInfo: '',
-    urgency: '',
-    name: '',
-    phone: ''
-  });
-  const [viviMessages, setViviMessages] = useState([
-    {
-      sender: 'vivi',
-      text: '¡Hola! Soy VIVI, asistente virtual de VISIÓN Inmobiliaria Tijuana. Estoy disponible 24/7 para ayudarte. ¿Qué operación buscas hoy?'
+  const isDirectorReal = realUser?.rol === "Directora";
+
+  // Rol efectivo considerando modo de previsualización de la Directora (sin cerrar sesión de Directora)
+  const effectiveRole = useMemo(() => {
+    if (!session?.isAuthenticated || !realUser) return "Público";
+    if (isDirectorReal && previewMode !== "directora") {
+      const found = PREVIEW_MODES.find((m) => m.id === previewMode);
+      return found ? found.role : "Directora";
     }
-  ]);
-  const [viviInput, setViviInput] = useState('');
+    return realUser.rol;
+  }, [session, realUser, isDirectorReal, previewMode]);
 
-  // Sub-pestaña interna del CRM
-  const [crmTab, setCrmTab] = useState('inventario');
+  const isPublicView = !session?.isAuthenticated || effectiveRole === "Público";
+  const canEditInCurrentView =
+    !isPublicView &&
+    (effectiveRole === "Directora" ||
+      effectiveRole === "Asesor" ||
+      effectiveRole === "Agente Profesional" ||
+      (effectiveRole === "Colaborador" && realUser?.permisos?.publicarPropiedades));
 
-  // Estado Agregar Nueva Propiedad en Inventario
-  const [showNewPropForm, setShowNewPropForm] = useState(false);
-  const [newPropForm, setNewPropForm] = useState({
-    title: '',
-    operation: 'Venta',
-    type: 'Terreno',
-    zone: 'Casa Blanca / Las Torres',
-    colony: '',
-    address: '',
-    cadastralKey: '',
-    realFolio: '',
-    partida: '',
-    boundaries: '',
-    processStage: 'Apartado',
-    infonavitStage: 'Verificación de Polígono y Dictamen Técnico',
-    processFlags: {
-      apartado: false,
-      contratoPromesa: false,
-      avaluo: false,
-      certificadoHipotecario: false,
-      certificadoFiscal: false,
-      certificadoCespt: false,
-      predialCorriente: false,
-      luzCorriente: false,
-      infonavitActivo: true
-    },
-    visibility: {
-      publicFields: ['title', 'operation', 'type', 'zone', 'colony', 'price', 'landArea', 'description', 'mapsUrl'],
-      advisorFields: ['address', 'cadastralKey', 'processStage', 'infonavitStage', 'processFlags'],
-      directorOnlyFields: ['realFolio', 'partida', 'boundaries', 'advisorId']
-    },
-    price: 1500000,
-    promoNote: '',
-    status: 'DISPONIBLE',
-    landArea: 200,
-    buildArea: 0,
-    bedrooms: 0,
-    bathrooms: 0,
-    mapsUrl: 'https://maps.app.goo.gl/5V3fkCXksGM9Nx5P8?g_st=ac',
-    description: ''
+  // Modal de inicio de sesión (nunca precarga credenciales de Directora ni contraseñas por defecto)
+  const [loginForm, setLoginForm] = useState({
+    username: "",
+    password: "",
+    saveOnDevice: false,
   });
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [loginError, setLoginError] = useState("");
 
-  // Estado Pre-calificador MUO Infonavit 2026
-  const [muoForm, setMuoForm] = useState({
-    buyerName: '',
-    buyerPhone: '',
-    modality: 'Individual',
-    age: 34,
-    gender: 'Mujer',
-    monthlyIncome: 28000,
-    subcuentaBalance: 240000,
-    continuousBimesters: 12,
-    monthlyDebt: 2500,
-    buroStatus: 'Bueno (sin atrasos)',
-    targetType: 'Casa'
-  });
-
-  // Estado Motor IA SOFI
-  const [sofiPropertyId, setSofiPropertyId] = useState('PROP-001');
-  const [copiedKey, setCopiedKey] = useState('');
-
-  // Estado Contratos (carga/reemplazo + vista previa editable en tiempo real)
-  const [contractForm, setContractForm] = useState({
-    docType: 'Contrato de Intermediación Inmobiliaria (NOM-247-SE-2021)',
-    propertyId: 'PROP-001',
-    ciudadFecha: 'Tijuana, Baja California',
-    fechaFirma: new Date().toISOString().slice(0, 10),
-    fechaCierre: '',
-    vendedorNombre: 'Lic. Adriana Arroyo',
-    vendedorRfc: '',
-    vendedorCurp: '',
-    compradorNombre: '',
-    compradorRfc: '',
-    compradorCurp: '',
-    inmuebleUbicacion: '',
-    claveCatastral: '',
-    folioReal: '',
-    partida: '',
-    medidasColindancias: '',
-    montoOperacion: '',
-    montoApartado: '',
-    modalidadPago: 'Crédito Infonavit / Crediterreno / Recurso Propio'
-  });
-  const [contractUploadNotice, setContractUploadNotice] = useState('');
-
-  // Sincronizar campos editables del contrato cuando cambia la propiedad seleccionada
-  useEffect(() => {
-    const p = properties.find((item) => item.id === contractForm.propertyId) || properties[0];
-    if (p) {
-      setContractForm((prev) => ({
-        ...prev,
-        inmuebleUbicacion: p.address || `${p.colony}, Tijuana, B.C.`,
-        claveCatastral: p.cadastralKey || '',
-        folioReal: p.realFolio || '',
-        partida: p.partida || '',
-        medidasColindancias: p.boundaries || `${p.landArea} m² de superficie`,
-        montoOperacion: formatMoney(p.price, p.currency)
-      }));
-    }
-  }, [contractForm.propertyId, properties]);
-
-  // Formulario Captación Propietarios
-  const [captureForm, setCaptureForm] = useState({
-    ownerName: '',
-    phone: '',
-    email: '',
-    capacity: 'Propietario titular',
-    operation: 'Venta',
-    type: 'Casa',
-    colony: '',
-    mapsUrl: '',
-    area: '',
-    expectedPrice: '',
-    hasDeed: 'Sí, escritura inscrita en RPPC',
-    lienStatus: 'Libre de gravamen',
-    predialPaid: 'Sí, al corriente',
-    notes: ''
-  });
-  const [captureSent, setCaptureSent] = useState(false);
-
-  // Formulario CREAR CUENTA (Asesor, Colaborador, Agente Profesional, Perito, etc.)
-  const [accountTypeReg, setAccountTypeReg] = useState('Asesor');
-  const [regForm, setRegForm] = useState({
-    name: '',
-    phone: '',
-    email: '',
-    address: '',
-    hasExperience: 'No',
-    experienceDuration: '',
-    hasCar: 'Sí',
-    driverLicense: '',
-    coloniesText: '',
-    sharedProperties: '',
-    commissionPct: '',
-    doorEnabled: false,
-    license: '',
-    infonavitCert: '',
-    otherCerts: '',
-    appraisalTypes: [],
-    password: ''
-  });
-  const [regError, setRegError] = useState('');
-  const [regSent, setRegSent] = useState(false);
-
-  // Formulario rápido para agregar Notaría o Perito en el directorio
-  const [newNotary, setNewNotary] = useState({
-    name: '',
-    notary: '',
-    phone: '',
-    email: '',
-    address: '',
-    specialty: ''
-  });
-  const [newAppraiser, setNewAppraiser] = useState({
-    name: '',
-    license: '',
-    phone: '',
-    email: '',
-    coloniesText: '',
-    appraisalTypes: []
-  });
-
-  // Propiedades filtradas (incluye filtro por proximidad cuando se mueve/hace zoom en el mapa)
-  const filteredProperties = useMemo(() => {
-    return properties
-      .filter((p) => {
-        if (filterOperation !== 'Todas' && p.operation !== filterOperation) return false;
-        if (filterType !== 'Todos' && p.type !== filterType) return false;
-        if (filterZone !== 'Todas' && p.zone !== filterZone) return false;
-        if (filterBedrooms !== 'Todas') {
-          const minBeds = Number(filterBedrooms);
-          if (p.bedrooms < minBeds) return false;
-        }
-        if (filterQuery.trim()) {
-          const q = filterQuery.toLowerCase();
-          const match =
-            p.title.toLowerCase().includes(q) ||
-            p.colony.toLowerCase().includes(q) ||
-            p.zone.toLowerCase().includes(q) ||
-            p.description.toLowerCase().includes(q);
-          if (!match) return false;
-        }
-        if (searchOnMapMove && (Math.abs(mapPan.x) > 55 || Math.abs(mapPan.y) > 55)) {
-          // Simula filtrado al desplazar el encuadre del mapa
-          const shiftedX = p.coords.x + mapPan.x * 0.25;
-          const shiftedY = p.coords.y + mapPan.y * 0.25;
-          if (shiftedX < 10 || shiftedX > 92 || shiftedY < 10 || shiftedY > 92) return false;
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        if (sortBy === 'precio-asc') return a.price - b.price;
-        if (sortBy === 'precio-desc') return b.price - a.price;
-        return 0;
+  const openLoginModal = () => {
+    setLoginError("");
+    const saved = decodeDeviceCreds(deviceSavedCreds);
+    if (saved) {
+      setLoginForm({
+        username: saved.username,
+        password: saved.password,
+        saveOnDevice: true,
       });
-  }, [
-    properties,
-    filterOperation,
-    filterType,
-    filterZone,
-    filterBedrooms,
-    filterQuery,
-    sortBy,
-    searchOnMapMove,
-    mapPan
-  ]);
-
-  const activePinProperty =
-    filteredProperties.find((p) => p.id === selectedPinId) || filteredProperties[0] || null;
-
-  // Cálculo MUO Infonavit 2026
-  const muoResult = useMemo(() => {
-    const maxAgeLimit = muoForm.gender === 'Mujer' ? 75 : 70;
-    const maxTermYears = Math.min(30, Math.max(0, maxAgeLimit - Number(muoForm.age || 30)));
-    const income = Number(muoForm.monthlyIncome || 0);
-    const debt = Number(muoForm.monthlyDebt || 0);
-    const subcuenta = Number(muoForm.subcuentaBalance || 0);
-    const bimesters = Number(muoForm.continuousBimesters || 0);
-
-    const dtiRatio = income > 0 ? Math.round((debt / income) * 100) : 100;
-    const isCrediterreno = muoForm.modality === 'Crediterreno';
-    const minBimestersRequired = isCrediterreno ? 3 : 6;
-
-    const modalityFactor =
-      muoForm.modality === 'Unamos Créditos'
-        ? 1.55
-        : muoForm.modality === 'Cofinavit'
-        ? 1.75
-        : isCrediterreno
-        ? 0.78
-        : 1.0;
-
-    const buroPenalty =
-      muoForm.buroStatus === 'Bueno (sin atrasos)'
-        ? 1.0
-        : muoForm.buroStatus === 'Regular (atrasos menores)'
-        ? 0.82
-        : 0.5;
-
-    const termFactor = maxTermYears >= 20 ? 1 : maxTermYears / 20;
-    const baseCredit = income * 38 * modalityFactor * buroPenalty * termFactor;
-    const closingCostsEstimate = (baseCredit + subcuenta) * 0.045;
-    const netPurchasePower = Math.max(0, Math.round(baseCredit + subcuenta - closingCostsEstimate));
-
-    let semaphore = 'Verde';
-    let diagnosis = 'Pre-calificado listo para ofertar y agendar visitas en Tijuana.';
-    if (bimesters < minBimestersRequired || maxTermYears < 5 || muoForm.buroStatus.includes('Crítico')) {
-      semaphore = 'Rojo';
-      diagnosis =
-        bimesters < minBimestersRequired
-          ? `Requiere al menos ${minBimestersRequired} bimestres continuos cotizando para ${muoForm.modality}.`
-          : 'Revisar historial en Buró de Crédito o combinar con recurso propio / coacreditado.';
-    } else if (dtiRatio > 35 || buroPenalty < 1) {
-      semaphore = 'Amarillo';
-      diagnosis =
-        'Perfilable a corto plazo: reducir deuda mensual actual o sumar ingresos con Unamos Créditos elevará el monto.';
+    } else {
+      setLoginForm({
+        username: "",
+        password: "",
+        saveOnDevice: false,
+      });
     }
-
-    return {
-      maxTermYears,
-      dtiRatio,
-      netPurchasePower,
-      semaphore,
-      diagnosis
-    };
-  }, [muoForm]);
-
-  // Motor SOFI
-  const sofiSelectedProperty = properties.find((p) => p.id === sofiPropertyId) || properties[0];
-
-  const sofiContent = useMemo(() => {
-    if (!sofiSelectedProperty) return null;
-    const p = sofiSelectedProperty;
-    const check = evaluatePropertyChecklist(p);
-    const priceText = `${formatMoney(p.price, p.currency)}${p.operation === 'Renta' ? ' / mes' : ''}`;
-
-    return {
-      seoTitle: `${p.type} en ${p.operation} en ${p.zone}, Tijuana | ${priceText} | VISIÓN Inmobiliaria Tijuana`,
-      seoMeta: `${p.title} en ${p.colony}. ${p.landArea} m² terreno${
-        p.buildArea ? `, ${p.buildArea} m² construcción` : ''
-      }. ${check.label}. Agenda tu recorrido por WhatsApp al 664 797 6755.`,
-      metaAds: `🏡 ¡OPORTUNIDAD EN TIJUANA! ${p.title}\n📍 Ubicación estratégica: ${p.colony}\n💰 Inversión: ${priceText}${
-        p.promoNote ? `\n⏳ ${p.promoNote}` : ''
-      }\n✅ Dictamen: ${check.label}\n\n📲 Solicita ubicación exacta en Google Maps y agenda tu visita hoy por WhatsApp al 664 797 6755.\n#Tijuana #BienesRaicesTijuana #InfonavitTijuana #PlusvaliaTijuana`,
-      marketplace: `${p.type} en ${p.operation} - ${p.zone}, Tijuana B.C.\nPrecio: ${priceText}\nSuperficie terreno: ${p.landArea} m²${
-        p.buildArea ? ` | Construcción: ${p.buildArea} m²` : ''
-      }\nEstatus legal: ${check.label} (documentación verificada).\nZona de alto crecimiento en Tijuana. Informes y citas directas por WhatsApp: 664 797 6755.`,
-      reelScript: `[0-4s GANCHO EN PANTALLA]: "¿Buscas ${p.type.toLowerCase()} en ${p.zone}, Tijuana con documentación lista?"\n[VOZ EN OFF]: "Conoce esta opción en ${p.colony}, con ${p.landArea} metros cuadrados de terreno y estatus ${check.label}."\n[12-22s DESARROLLO]: Mostrar toma aérea/mapa de conectividad + recorrido limpio de frente y entorno urbano.\n[22-30s LLAMADO A LA ACCIÓN]: "Precio ${priceText}. Escríbenos por WhatsApp al 664 797 6755 para enviarte la ficha completa y ubicación en Google Maps."`
-    };
-  }, [sofiSelectedProperty]);
-
-  // Texto renderizado en tiempo real del contrato con datos editables
-  const renderedContractText = useMemo(() => {
-    const tpl =
-      contractTemplates[contractForm.docType]?.body ||
-      INITIAL_CONTRACT_TEMPLATES['Contrato de Intermediación Inmobiliaria (NOM-247-SE-2021)'].body;
-
-    const replacements = {
-      '{{CIUDAD_FECHA}}': contractForm.ciudadFecha || 'Tijuana, Baja California',
-      '{{DIRECTORA_NOMBRE}}': 'Lic. Adriana Arroyo',
-      '{{LICENCIA_DIRECTORA}}': 'TIJ20260041',
-      '{{TEL_DIRECTORA}}': '664 797 6755',
-      '{{CORREO_DIRECTORA}}': 'lic.adrianainmobiliaria@gmail.com',
-      '{{VENDEDOR_NOMBRE}}': contractForm.vendedorNombre || '[Nombre del Vendedor]',
-      '{{VENDEDOR_RFC}}': contractForm.vendedorRfc || '[RFC Vendedor]',
-      '{{VENDEDOR_CURP}}': contractForm.vendedorCurp || '[CURP Vendedor]',
-      '{{COMPRADOR_NOMBRE}}': contractForm.compradorNombre || '[Nombre del Comprador]',
-      '{{COMPRADOR_RFC}}': contractForm.compradorRfc || '[RFC Comprador]',
-      '{{COMPRADOR_CURP}}': contractForm.compradorCurp || '[CURP Comprador]',
-      '{{INMUEBLE_UBICACION}}': contractForm.inmuebleUbicacion || '[Ubicación del Inmueble]',
-      '{{CLAVE_CATASTRAL}}': contractForm.claveCatastral || '[Clave Catastral]',
-      '{{FOLIO_REAL}}': contractForm.folioReal || '[Folio Real]',
-      '{{PARTIDA}}': contractForm.partida || '[Partida]',
-      '{{MEDIDAS_COLINDANCIAS}}': contractForm.medidasColindancias || '[Medidas y Colindancias]',
-      '{{MONTO_OPERACION}}': contractForm.montoOperacion || '[Monto de Operación]',
-      '{{MONTO_APARTADO}}': contractForm.montoApartado || '[Monto de Apartado / Anticipo]',
-      '{{MODALIDAD_PAGO}}': contractForm.modalidadPago || '[Modalidad de Pago]',
-      '{{FECHA_FIRMA}}': contractForm.fechaFirma || '[Fecha de Firma]',
-      '{{FECHA_CIERRE}}': contractForm.fechaCierre || '[Fecha de Cierre / Escritura]'
-    };
-
-    return Object.entries(replacements).reduce(
-      (acc, [token, val]) => acc.split(token).join(val),
-      tpl
-    );
-  }, [contractForm, contractTemplates]);
-
-  // Handlers
-  const handleCopy = (key, text) => {
-    navigator.clipboard?.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(''), 2000);
+    setShowLoginPassword(false);
+    setShowLoginModal(true);
   };
 
   const handleLoginSubmit = (e) => {
     e.preventDefault();
-    setLoginError('');
-    const cleanEmail = loginEmail.toLowerCase().trim();
+    setLoginError("");
+    const uClean = loginForm.username.trim().toLowerCase();
+    const pClean = loginForm.password;
 
-    if (cleanEmail === 'lic.adrianainmobiliaria@gmail.com') {
-      const directorAcc = accounts.find((a) => a.accountType === 'Directora') || INITIAL_ACCOUNTS[0];
-      if (!loginPassword || loginPassword.length < 6) {
-        setLoginError('Ingresa tu contraseña de Directora.');
+    if (!uClean || !pClean) {
+      setLoginError("Ingresa tu usuario y contraseña.");
+      return;
+    }
+
+    const foundUser = users.find((u) => u.usuario.toLowerCase() === uClean);
+    if (!foundUser) {
+      setLoginError("Usuario no encontrado. Verifica o crea una cuenta en CREAR CUENTA.");
+      return;
+    }
+    if (foundUser.estado === "Suspendido") {
+      setLoginError("Esta cuenta se encuentra suspendida. Contacta a Dirección.");
+      return;
+    }
+    if (foundUser.estado === "Pendiente") {
+      setLoginError("Tu cuenta está pendiente de aprobación por Dirección.");
+      return;
+    }
+
+    // Si el usuario tiene contraseña configurada, validar coincidencia; si es cuenta inicial sin clave asignada, exigir mínimo 8 caracteres para activar acceso
+    if (foundUser.password) {
+      if (foundUser.password !== pClean) {
+        setLoginError("Contraseña incorrecta.");
         return;
       }
-      // Nunca guardamos usuario/contraseña de directora como predeterminado para otros dispositivos
-      try {
-        localStorage.removeItem(`${STORAGE_KEY}_remembered_email`);
-      } catch {}
-      setCurrentUser(directorAcc);
-      setShowLoginModal(false);
-      setLoginPassword('');
-      setActiveTab('crm');
+    } else if (pClean.length < 8) {
+      setLoginError("Configura o ingresa una contraseña de al menos 8 caracteres.");
       return;
-    }
-
-    const found = accounts.find((a) => a.email.toLowerCase().trim() === cleanEmail);
-    if (!found) {
-      setLoginError('Correo no registrado en VISIÓN Inmobiliaria Tijuana.');
-      return;
-    }
-    if (found.status !== 'Activo') {
-      setLoginError('Tu cuenta está pendiente de aprobación o suspendida por Dirección.');
-      return;
-    }
-
-    try {
-      if (rememberDeviceUser) {
-        localStorage.setItem(`${STORAGE_KEY}_remembered_email`, cleanEmail);
-      } else {
-        localStorage.removeItem(`${STORAGE_KEY}_remembered_email`);
-      }
-    } catch {}
-
-    setCurrentUser(found);
-    setShowLoginModal(false);
-    setLoginPassword('');
-    setActiveTab('crm');
-  };
-
-  const handleViviQuickReply = (answer) => {
-    const nextMessages = [...viviMessages, { sender: 'user', text: answer }];
-
-    if (viviStep === 0) {
-      setViviLeadDraft((d) => ({ ...d, intent: answer }));
-      nextMessages.push({
-        sender: 'vivi',
-        text: '¡Excelente! ¿Qué zona de Tijuana te interesa más? (Ej. Casa Blanca / Las Torres, El Pípila, Zona Río, Chapultepec, El Florido)'
-      });
-      setViviStep(1);
-    } else if (viviStep === 1) {
-      setViviLeadDraft((d) => ({ ...d, zone: answer }));
-      nextMessages.push({
-        sender: 'vivi',
-        text: 'Perfecto. Para mostrarte opciones viables hoy mismo, ¿cómo planeas realizar tu operación? (Infonavit Individual, Unamos Créditos, Crediterreno, Crédito Bancario o Contado)'
-      });
-      setViviStep(2);
-    } else if (viviStep === 2) {
-      setViviLeadDraft((d) => ({ ...d, paymentMethod: answer }));
-      nextMessages.push({
-        sender: 'vivi',
-        text: '¿Ya cuentas con tu monto estimado o bimestres continuos activos, y en qué plazo te gustaría concretar?'
-      });
-      setViviStep(3);
-    } else if (viviStep === 3) {
-      setViviLeadDraft((d) => ({ ...d, budgetInfo: answer }));
-      nextMessages.push({
-        sender: 'vivi',
-        text: 'Por último, compárteme tu Nombre y número de WhatsApp para enviarte las fichas con enlace a Google Maps y agendar tu cita:'
-      });
-      setViviStep(4);
     } else {
-      const createdLead = {
-        id: `LEAD-${104 + leads.length}`,
-        name: answer,
-        phone: answer.match(/\d{7,10}/)?.[0] || '664 000 0000',
-        channel: 'Chat Web (VIVI 24/7)',
-        interest: `${viviLeadDraft.intent} en ${viviLeadDraft.zone}`,
-        modality: viviLeadDraft.paymentMethod || 'Por definir',
-        muoScore: 'Verde — Captado por VIVI',
-        estimatedBudget: 1650000,
-        advisorId: 'DIR-01',
-        notes: `Perfilamiento VIVI: ${viviLeadDraft.budgetInfo}`,
-        createdAt: 'Justo ahora'
-      };
-      setLeads((prev) => [createdLead, ...prev]);
-      nextMessages.push({
-        sender: 'vivi',
-        text: '¡Listo! Ya registré tu solicitud en nuestro sistema de VISIÓN Inmobiliaria Tijuana y notifiqué a nuestro equipo. También puedes escribir directo al WhatsApp 664 797 6755.'
-      });
-      setViviStep(5);
+      // Guardar contraseña inicial establecida por el usuario en su sesión de dispositivo
+      setUsers((prev) =>
+        prev.map((item) =>
+          item.id === foundUser.id ? { ...item, password: pClean } : item
+        )
+      );
     }
 
-    setViviMessages(nextMessages);
+    if (loginForm.saveOnDevice) {
+      setDeviceSavedCreds(encodeDeviceCreds(foundUser.usuario, pClean));
+    } else {
+      setDeviceSavedCreds(null);
+    }
+
+    setSession({ isAuthenticated: true, userId: foundUser.id });
+    setPreviewMode("directora");
+    setShowLoginModal(false);
+    setActiveTab("crm");
+    notify(`Sesión iniciada como ${foundUser.nombre} (${foundUser.rol}).`);
   };
 
-  const handleViviSendText = (e) => {
+  const handleLogout = () => {
+    setSession({ isAuthenticated: false, userId: null });
+    setPreviewMode("directora");
+    if (activeTab === "crm") setActiveTab("comprar");
+    notify("Sesión cerrada correctamente.");
+  };
+
+  // Formulario CREAR CUENTA ("PARTICIPA EN BOLSA INMOBILIARIA")
+  const [regForm, setRegForm] = useState({
+    nombre: "",
+    usuario: "",
+    password: "",
+    telefono: "",
+    correo: "",
+    rol: "Asesor",
+    licenciaNumero: "",
+    participaBolsaInmobiliaria: true,
+    comisionCompartidaPct: 40,
+  });
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [regError, setRegError] = useState("");
+
+  const handleCreateAccount = (e) => {
     e.preventDefault();
-    if (!viviInput.trim()) return;
-    const text = viviInput.trim();
-    setViviInput('');
-    handleViviQuickReply(text);
-  };
-
-  const toggleChecklistItem = (propId, key) => {
-    setProperties((prev) =>
-      prev.map((p) =>
-        p.id === propId
-          ? {
-              ...p,
-              checklist: {
-                ...p.checklist,
-                [key]: !p.checklist[key]
-              }
-            }
-          : p
-      )
+    setRegError("");
+    if (!regForm.nombre.trim() || !regForm.usuario.trim()) {
+      setRegError("Completa nombre y nombre de usuario.");
+      return;
+    }
+    if (regForm.password.length < 8) {
+      setRegError("La contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
+    if (regForm.rol === "Agente Profesional" && !regForm.licenciaNumero.trim()) {
+      setRegError("El número de licencia es obligatorio para Agente Profesional Inmobiliario.");
+      return;
+    }
+    const exists = users.some(
+      (u) => u.usuario.toLowerCase() === regForm.usuario.trim().toLowerCase()
     );
+    if (exists) {
+      setRegError("Ese nombre de usuario ya está registrado.");
+      return;
+    }
+
+    const newUser = {
+      id: `USR-${Date.now().toString().slice(-4)}`,
+      nombre: regForm.nombre.trim(),
+      usuario: regForm.usuario.trim(),
+      password: regForm.password,
+      rol: regForm.rol,
+      folio:
+        regForm.rol === "Agente Profesional"
+          ? regForm.licenciaNumero.trim()
+          : `RED-TIJ-${Math.floor(100 + Math.random() * 899)}`,
+      telefono: regForm.telefono.trim() || "664 000 0000",
+      correo: regForm.correo.trim() || "contacto@visiontijuana.mx",
+      estado: "Aprobado",
+      bolsaInmobiliaria: Boolean(regForm.participaBolsaInmobiliaria),
+      comisionCompartidaPct: Number(regForm.comisionCompartidaPct) || 35,
+      permisos: {
+        verInventarioExterno: regForm.rol !== "Colaborador",
+        publicarPropiedades:
+          regForm.rol === "Asesor" || regForm.rol === "Agente Profesional",
+        gestionarFueraBolsa: false,
+        editarPermisos: false,
+        verDatosSensibles: false,
+      },
+    };
+
+    setUsers((prev) => [...prev, newUser]);
+    setSession({ isAuthenticated: true, userId: newUser.id });
+    setPreviewMode("directora");
+    setActiveTab("crm");
+    setRegForm({
+      nombre: "",
+      usuario: "",
+      password: "",
+      telefono: "",
+      correo: "",
+      rol: "Asesor",
+      licenciaNumero: "",
+      participaBolsaInmobiliaria: true,
+      comisionCompartidaPct: 40,
+    });
+    notify(`Cuenta creada para ${newUser.nombre}.`);
   };
 
-  const toggleProcessFlag = (propId, flagKey) => {
-    setProperties((prev) =>
-      prev.map((p) =>
-        p.id === propId
-          ? {
-              ...p,
-              processFlags: {
-                ...(p.processFlags || {}),
-                [flagKey]: !(p.processFlags || {})[flagKey]
-              }
-            }
-          : p
-      )
+  // Filtros del catálogo y mapa interactivo de Tijuana
+  const [operacionFilter, setOperacionFilter] = useState("Todas");
+  const [tipoFilter, setTipoFilter] = useState("Todos");
+  const [estatusFilter, setEstatusFilter] = useState("Todos");
+  const [zonaFilter, setZonaFilter] = useState("Todas");
+  const [queryText, setQueryText] = useState("");
+  const [viewMode, setViewMode] = useState("split"); // 'split' | 'grid'
+
+  // Estado del mapa estilo Century 21 (centrado en Tijuana, zoom, cluster, pan, buscar al mover)
+  const [mapZoom, setMapZoom] = useState(1);
+  const [clusterEnabled, setClusterEnabled] = useState(false);
+  const [searchOnMove, setSearchOnMove] = useState(true);
+  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
+  const [isDraggingMap, setIsDraggingMap] = useState(false);
+  const dragStartRef = useRef({ x: 0, y: 0, startX: 0, startY: 0 });
+  const [selectedPropId, setSelectedPropId] = useState("PROP-TIJ-104");
+
+  const visibleProperties = useMemo(() => {
+    return properties.filter((p) => {
+      // Regla de privacidad de propiedades compartidas fuera de Bolsa Inmobiliaria:
+      // Si la propiedad no está en Bolsa Inmobiliaria y es de otro usuario, solo se muestra en vista pública/interna según permisos
+      if (!isPublicView && effectiveRole === "Colaborador" && !realUser?.permisos?.verInventarioExterno) {
+        if (p.propietarioId !== realUser?.id && !p.bolsaInmobiliaria) return false;
+      }
+
+      if (operacionFilter !== "Todas" && p.operacion !== operacionFilter) return false;
+      if (tipoFilter !== "Todos" && p.tipo !== tipoFilter) return false;
+      if (estatusFilter !== "Todos" && p.estatus !== estatusFilter) return false;
+      if (zonaFilter !== "Todas" && !p.colonia.toLowerCase().includes(zonaFilter.toLowerCase()) && p.zona !== zonaFilter) {
+        return false;
+      }
+      if (queryText.trim()) {
+        const q = queryText.toLowerCase();
+        const match =
+          p.titulo.toLowerCase().includes(q) ||
+          p.colonia.toLowerCase().includes(q) ||
+          p.zona.toLowerCase().includes(q) ||
+          p.tipo.toLowerCase().includes(q) ||
+          p.id.toLowerCase().includes(q);
+        if (!match) return false;
+      }
+      return true;
+    });
+  }, [
+    properties,
+    isPublicView,
+    effectiveRole,
+    realUser,
+    operacionFilter,
+    tipoFilter,
+    estatusFilter,
+    zonaFilter,
+    queryText,
+  ]);
+
+  const activeProperty = useMemo(() => {
+    return (
+      visibleProperties.find((p) => p.id === selectedPropId) ||
+      visibleProperties[0] ||
+      properties[0]
     );
+  }, [visibleProperties, selectedPropId, properties]);
+
+  // Agrupación / cluster cuando mapZoom < 0.96 o clusterEnabled está activo
+  const mapClustersOrPins = useMemo(() => {
+    const useClusters = clusterEnabled || mapZoom < 0.96;
+    if (!useClusters) {
+      return visibleProperties.map((p) => ({ kind: "pin", property: p }));
+    }
+    const groups = new Map();
+    visibleProperties.forEach((p) => {
+      const key = p.zona || "Tijuana";
+      if (!groups.has(key)) {
+        groups.set(key, {
+          kind: "cluster",
+          zona: key,
+          x: p.mapX,
+          y: p.mapY,
+          items: [p],
+        });
+      } else {
+        const g = groups.get(key);
+        g.items.push(p);
+      }
+    });
+    return Array.from(groups.values());
+  }, [visibleProperties, clusterEnabled, mapZoom]);
+
+  const handleMapMouseDown = (e) => {
+    setIsDraggingMap(true);
+    dragStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      startX: panOffset.x,
+      startY: panOffset.y,
+    };
   };
 
-  const toggleFieldVisibility = (propId, fieldKey, audience) => {
-    setProperties((prev) =>
-      prev.map((p) => {
-        if (p.id !== propId) return p;
-        const vis = p.visibility || {
-          publicFields: [],
-          advisorFields: [],
-          directorOnlyFields: []
-        };
-        const nextVis = {
-          publicFields: vis.publicFields.filter((f) => f !== fieldKey),
-          advisorFields: vis.advisorFields.filter((f) => f !== fieldKey),
-          directorOnlyFields: vis.directorOnlyFields.filter((f) => f !== fieldKey)
-        };
-        if (audience === 'public') {
-          nextVis.publicFields.push(fieldKey);
-        } else if (audience === 'advisor') {
-          nextVis.advisorFields.push(fieldKey);
-        } else {
-          nextVis.directorOnlyFields.push(fieldKey);
+  const handleMapMouseMove = (e) => {
+    if (!isDraggingMap) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    const nextX = Math.max(-90, Math.min(90, dragStartRef.current.startX + dx));
+    const nextY = Math.max(-70, Math.min(70, dragStartRef.current.startY + dy));
+    setPanOffset({ x: nextX, y: nextY });
+  };
+
+  const handleMapMouseUp = () => {
+    if (!isDraggingMap) return;
+    setIsDraggingMap(false);
+    if (searchOnMove) {
+      notify("Mapa actualizado en Tijuana según desplazamiento.");
+    }
+  };
+
+  const handleCenterMap = () => {
+    setPanOffset({ x: 0, y: 0 });
+    setMapZoom(1);
+    setClusterEnabled(false);
+    notify("Mapa centrado en Tijuana, B.C.");
+  };
+
+  // Permiso para ver campo privado según rol efectivo y configuración del inmueble
+  const canViewPrivateField = (prop, fieldKey) => {
+    if (isPublicView) return false;
+    if (effectiveRole === "Directora") return true;
+    const rule = prop?.visibilidad?.[fieldKey] || "Solo Directora";
+    if (rule === "Público") return true;
+    if (rule === "Asesor") {
+      return (
+        effectiveRole === "Asesor" ||
+        effectiveRole === "Agente Profesional" ||
+        effectiveRole === "Perito"
+      );
+    }
+    return false;
+  };
+
+  // Formulario Quiero Vender / Rentar mi Propiedad (envía a aprobación de propietarios)
+  const [ownerForm, setOwnerForm] = useState({
+    propietario: "",
+    telefono: "",
+    operacion: "Venta",
+    tipo: "Terreno",
+    colonia: "Cerca de Casa Blanca y Las Torres, Tijuana",
+    precioSolicitado: "1250000",
+    terrenoM2: "180",
+    construccionM2: "0",
+    bolsaInmobiliaria: true,
+    comisionPorcentaje: 5,
+    notas: "",
+  });
+
+  const handleOwnerSubmit = (e) => {
+    e.preventDefault();
+    if (!ownerForm.propietario.trim() || !ownerForm.telefono.trim()) return;
+    const newCap = {
+      id: `CAP-TIJ-${Date.now().toString().slice(-4)}`,
+      propietario: ownerForm.propietario.trim(),
+      telefono: ownerForm.telefono.trim(),
+      operacion: ownerForm.operacion,
+      tipo: ownerForm.tipo,
+      colonia: ownerForm.colonia.trim(),
+      precioSolicitado: Number(ownerForm.precioSolicitado) || 0,
+      terrenoM2: Number(ownerForm.terrenoM2) || 0,
+      construccionM2: Number(ownerForm.construccionM2) || 0,
+      bolsaInmobiliaria: Boolean(ownerForm.bolsaInmobiliaria),
+      comisionPorcentaje: Number(ownerForm.comisionPorcentaje) || 5,
+      estado: "Pendiente de Aprobación",
+      notas: ownerForm.notas.trim() || "Solicitud enviada desde portal web.",
+    };
+    setCaptures((prev) => [newCap, ...prev]);
+    setOwnerForm({
+      propietario: "",
+      telefono: "",
+      operacion: "Venta",
+      tipo: "Terreno",
+      colonia: "Cerca de Casa Blanca y Las Torres, Tijuana",
+      precioSolicitado: "1250000",
+      terrenoM2: "180",
+      construccionM2: "0",
+      bolsaInmobiliaria: true,
+      comisionPorcentaje: 5,
+      notas: "",
+    });
+    notify("Solicitud enviada a revisión y aprobación en CRM.");
+  };
+
+  // CRM: Alta y Edición completa de propiedades en Inventario / Bolsa Inmobiliaria
+  const [crmTab, setCrmTab] = useState("inventario"); // 'inventario' | 'muo' | 'leads' | 'captaciones' | 'sofi' | 'contratos' | 'equipo'
+  const [editingPropId, setEditingPropId] = useState(null);
+  const [propForm, setPropForm] = useState({
+    titulo: "",
+    operacion: "Venta",
+    tipo: "Casa",
+    zona: "Casa Blanca",
+    colonia: "Casa Blanca / Las Torres",
+    precio: 1850000,
+    terrenoM2: 140,
+    construccionM2: 130,
+    recamaras: 3,
+    banos: 2,
+    estacionamientos: 2,
+    estatus: "Disponible",
+    bolsaInmobiliaria: true,
+    comisionPorcentaje: 5,
+    asesorAsignado: "Lic. Adriana Arroyo",
+    direccionExacta: "",
+    claveCatastral: "",
+    folioReal: "",
+    partida: "",
+    colindancias: "",
+    etapaInfonavit: "",
+    googleMapsPinUrl: "https://maps.google.com/?q=32.5149,-117.0382",
+    videoUrl: "",
+    videoCanal: "Facebook Reel",
+    imagenUrl: "",
+    imagenes: [
+      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
+    ],
+    videoLinks: [],
+    descripcion: "",
+    reelGuion: "",
+    visibilidad: {
+      direccionExacta: "Asesor",
+      claveCatastral: "Solo Directora",
+      folioReal: "Solo Directora",
+      partida: "Solo Directora",
+      colindancias: "Asesor",
+      etapaInfonavit: "Asesor",
+    },
+  });
+
+  const startNewProperty = () => {
+    setEditingPropId(null);
+    setPropForm({
+      titulo: "",
+      operacion: "Venta",
+      tipo: "Casa",
+      zona: "Casa Blanca",
+      colonia: "Casa Blanca / Las Torres",
+      precio: 1850000,
+      terrenoM2: 140,
+      construccionM2: 130,
+      recamaras: 3,
+      banos: 2,
+      estacionamientos: 2,
+      estatus: "Disponible",
+      bolsaInmobiliaria: true,
+      comisionPorcentaje: 5,
+      asesorAsignado: realUser?.nombre || "Lic. Adriana Arroyo",
+      direccionExacta: "",
+      claveCatastral: "",
+      folioReal: "",
+      partida: "",
+      colindancias: "",
+      etapaInfonavit: "",
+      googleMapsPinUrl: "https://maps.google.com/?q=32.5149,-117.0382",
+      videoUrl: "",
+      videoCanal: "Facebook Reel",
+      imagenUrl: "",
+      imagenes: [
+        "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
+      ],
+      videoLinks: [],
+      descripcion: "",
+      reelGuion: "",
+      visibilidad: {
+        direccionExacta: "Asesor",
+        claveCatastral: "Solo Directora",
+        folioReal: "Solo Directora",
+        partida: "Solo Directora",
+        colindancias: "Asesor",
+        etapaInfonavit: "Asesor",
+      },
+    });
+  };
+
+  const startEditProperty = (prop) => {
+    setEditingPropId(prop.id);
+    setPropForm({
+      titulo: prop.titulo,
+      operacion: prop.operacion,
+      tipo: prop.tipo,
+      zona: prop.zona,
+      colonia: prop.colonia,
+      precio: prop.precio,
+      terrenoM2: prop.terrenoM2,
+      construccionM2: prop.construccionM2,
+      recamaras: prop.recamaras,
+      banos: prop.banos,
+      estacionamientos: prop.estacionamientos,
+      estatus: prop.estatus,
+      bolsaInmobiliaria: Boolean(prop.bolsaInmobiliaria),
+      comisionPorcentaje: prop.comisionPorcentaje ?? 5,
+      asesorAsignado: prop.asesorAsignado || "Lic. Adriana Arroyo",
+      direccionExacta: prop.datosPrivados?.direccionExacta || "",
+      claveCatastral: prop.datosPrivados?.claveCatastral || "",
+      folioReal: prop.datosPrivados?.folioReal || "",
+      partida: prop.datosPrivados?.partida || "",
+      colindancias: prop.datosPrivados?.colindancias || "",
+      etapaInfonavit: prop.datosPrivados?.etapaInfonavit || "",
+      googleMapsPinUrl: prop.googleMapsPinUrl || "https://maps.google.com/?q=32.5149,-117.0382",
+      videoUrl: "",
+      videoCanal: "Facebook Reel",
+      imagenUrl: "",
+      imagenes: prop.imagenes?.length ? prop.imagenes : [],
+      videoLinks: prop.videoLinks?.length ? prop.videoLinks : [],
+      descripcion: prop.descripcion || "",
+      reelGuion: prop.reelGuion || "",
+      visibilidad: prop.visibilidad || {
+        direccionExacta: "Asesor",
+        claveCatastral: "Solo Directora",
+        folioReal: "Solo Directora",
+        partida: "Solo Directora",
+        colindancias: "Asesor",
+        etapaInfonavit: "Asesor",
+      },
+    });
+    setCrmTab("inventario");
+    notify(`Editando ${prop.id}.`);
+  };
+
+  const handleImageFileUpload = (e) => {
+    const files = Array.from(e.target.files || []);
+    files.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          setPropForm((prev) => ({
+            ...prev,
+            imagenes: [...prev.imagenes, reader.result],
+          }));
         }
-        return { ...p, visibility: nextVis };
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleAddImageUrl = () => {
+    if (!propForm.imagenUrl.trim()) return;
+    setPropForm((prev) => ({
+      ...prev,
+      imagenes: [...prev.imagenes, prev.imagenUrl.trim()],
+      imagenUrl: "",
+    }));
+  };
+
+  const handleAddVideoLink = () => {
+    if (!propForm.videoUrl.trim()) return;
+    setPropForm((prev) => ({
+      ...prev,
+      videoLinks: [
+        ...prev.videoLinks,
+        { canal: prev.videoCanal, url: prev.videoUrl.trim() },
+      ],
+      videoUrl: "",
+    }));
+  };
+
+  const handleSaveProperty = (e) => {
+    e.preventDefault();
+    if (!propForm.titulo.trim() || !propForm.colonia.trim()) return;
+
+    const finalVideos = [...propForm.videoLinks];
+    if (propForm.videoUrl.trim()) {
+      finalVideos.push({ canal: propForm.videoCanal, url: propForm.videoUrl.trim() });
+    }
+
+    const finalImages = propForm.imagenes.length
+      ? propForm.imagenes
+      : [
+          "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
+        ];
+
+    if (editingPropId) {
+      setProperties((prev) =>
+        prev.map((p) => {
+          if (p.id !== editingPropId) return p;
+          return {
+            ...p,
+            titulo: propForm.titulo.trim(),
+            operacion: propForm.operacion,
+            tipo: propForm.tipo,
+            zona: propForm.zona,
+            colonia: propForm.colonia.trim(),
+            precio: Number(propForm.precio) || 0,
+            periodo: propForm.operacion === "Renta" ? "/ mes" : "",
+            terrenoM2: Number(propForm.terrenoM2) || 0,
+            construccionM2: Number(propForm.construccionM2) || 0,
+            recamaras: Number(propForm.recamaras) || 0,
+            banos: Number(propForm.banos) || 0,
+            estacionamientos: Number(propForm.estacionamientos) || 0,
+            estatus: propForm.estatus,
+            bolsaInmobiliaria: Boolean(propForm.bolsaInmobiliaria),
+            comisionPorcentaje: Number(propForm.comisionPorcentaje) || 0,
+            asesorAsignado: propForm.asesorAsignado,
+            googleMapsPinUrl: propForm.googleMapsPinUrl.trim(),
+            videoLinks: finalVideos,
+            imagenes: finalImages,
+            descripcion: propForm.descripcion,
+            reelGuion: propForm.reelGuion,
+            visibilidad: propForm.visibilidad,
+            datosPrivados: {
+              direccionExacta: propForm.direccionExacta,
+              claveCatastral: propForm.claveCatastral,
+              folioReal: propForm.folioReal,
+              partida: propForm.partida,
+              colindancias: propForm.colindancias,
+              etapaInfonavit: propForm.etapaInfonavit,
+            },
+          };
+        })
+      );
+      notify(`Propiedad ${editingPropId} actualizada correctamente.`);
+    } else {
+      const newId = `PROP-TIJ-${Math.floor(300 + Math.random() * 699)}`;
+      const created = {
+        id: newId,
+        titulo: propForm.titulo.trim(),
+        operacion: propForm.operacion,
+        tipo: propForm.tipo,
+        municipio: "Tijuana",
+        zona: propForm.zona,
+        colonia: propForm.colonia.trim(),
+        precio: Number(propForm.precio) || 0,
+        moneda: "MXN",
+        periodo: propForm.operacion === "Renta" ? "/ mes" : "",
+        terrenoM2: Number(propForm.terrenoM2) || 0,
+        construccionM2: Number(propForm.construccionM2) || 0,
+        recamaras: Number(propForm.recamaras) || 0,
+        banos: Number(propForm.banos) || 0,
+        estacionamientos: Number(propForm.estacionamientos) || 0,
+        estatus: propForm.estatus,
+        bolsaInmobiliaria: Boolean(propForm.bolsaInmobiliaria),
+        comisionPorcentaje: Number(propForm.comisionPorcentaje) || 0,
+        propietarioId: realUser?.id || "USR-DIR-01",
+        asesorAsignado: propForm.asesorAsignado,
+        visibilidad: propForm.visibilidad,
+        datosPrivados: {
+          direccionExacta: propForm.direccionExacta,
+          claveCatastral: propForm.claveCatastral,
+          folioReal: propForm.folioReal,
+          partida: propForm.partida,
+          colindancias: propForm.colindancias,
+          etapaInfonavit: propForm.etapaInfonavit,
+        },
+        googleMapsPinUrl: propForm.googleMapsPinUrl.trim(),
+        century21RefUrl: "https://www.century21mexico.com/propiedades/tijuana-baja-california",
+        videoLinks: finalVideos,
+        imagenes: finalImages,
+        mapX: 52,
+        mapY: 50,
+        descripcion: propForm.descripcion,
+        reelGuion: propForm.reelGuion,
+      };
+      setProperties((prev) => [created, ...prev]);
+      notify(`Propiedad ${newId} agregada al inventario.`);
+    }
+    startNewProperty();
+  };
+
+  // Pre-calificador MUO 2026
+  const [muoForm, setMuoForm] = useState({
+    ingresoMensual: 52000,
+    deudaMensual: 8000,
+    puntajeMuo: 1085,
+    mopScore: 1,
+    buroAlCorriente: true,
+    subcuenta: 195000,
+  });
+
+  const muoResult = useMemo(() => {
+    const dti =
+      muoForm.ingresoMensual > 0
+        ? Math.round((muoForm.deudaMensual / muoForm.ingresoMensual) * 100)
+        : 100;
+    const puntosOk = Number(muoForm.puntajeMuo) >= 1060;
+    const mopOk = Number(muoForm.mopScore) <= 2 && muoForm.buroAlCorriente;
+    const dtiOk = dti <= 40;
+    const aprobado = puntosOk && mopOk && dtiOk;
+    const montoEstimado = aprobado
+      ? Math.round(Number(muoForm.ingresoMensual) * 44 + Number(muoForm.subcuenta) * 0.85)
+      : 0;
+    return { dti, puntosOk, mopOk, dtiOk, aprobado, montoEstimado };
+  }, [muoForm]);
+
+  // Leads omnicanal
+  const [newLeadForm, setNewLeadForm] = useState({
+    nombre: "",
+    canal: "WhatsApp",
+    telefono: "",
+    interes: "PROP-TIJ-101 • Casa Blanca / Las Torres",
+    presupuesto: 2350000,
+    puntajeMuo: 1080,
+    mopScore: 1,
+    asesor: "Sofía Castellanos",
+    notas: "",
+  });
+
+  const handleAddLead = (e) => {
+    e.preventDefault();
+    if (!newLeadForm.nombre.trim()) return;
+    const item = {
+      id: `LEAD-TIJ-${Date.now().toString().slice(-4)}`,
+      nombre: newLeadForm.nombre.trim(),
+      canal: newLeadForm.canal,
+      telefono: newLeadForm.telefono.trim() || "664 000 0000",
+      interes: newLeadForm.interes,
+      presupuesto: Number(newLeadForm.presupuesto) || 0,
+      ingresoMensual: 48000,
+      deudaMensual: 7000,
+      puntajeMuo: Number(newLeadForm.puntajeMuo) || 1060,
+      mopScore: Number(newLeadForm.mopScore) || 1,
+      buroAlCorriente: Number(newLeadForm.mopScore) <= 2,
+      asesor: newLeadForm.asesor,
+      etapa: "Nuevo Prospecto",
+      notas: newLeadForm.notas.trim() || "Lead captado en CRM.",
+    };
+    setLeads((prev) => [item, ...prev]);
+    setNewLeadForm({ ...newLeadForm, nombre: "", telefono: "", notas: "" });
+    notify("Prospecto agregado al CRM.");
+  };
+
+  // Aprobar / rechazar captaciones de propietarios
+  const handleApproveCapture = (cap) => {
+    setCaptures((prev) =>
+      prev.map((c) => (c.id === cap.id ? { ...c, estado: "Aprobada" } : c))
+    );
+    const newId = `PROP-TIJ-${Math.floor(400 + Math.random() * 599)}`;
+    const createdProp = {
+      id: newId,
+      titulo: `${cap.tipo} en ${cap.operacion} — ${cap.colonia}`,
+      operacion: cap.operacion,
+      tipo: cap.tipo,
+      municipio: "Tijuana",
+      zona: cap.colonia.includes("Casa Blanca") ? "Casa Blanca" : "Tijuana",
+      colonia: cap.colonia,
+      precio: cap.precioSolicitado,
+      moneda: "MXN",
+      periodo: cap.operacion === "Renta" ? "/ mes" : "",
+      terrenoM2: cap.terrenoM2,
+      construccionM2: cap.construccionM2,
+      recamaras: cap.tipo === "Terreno" ? 0 : 3,
+      banos: cap.tipo === "Terreno" ? 0 : 2,
+      estacionamientos: 2,
+      estatus: "Disponible",
+      bolsaInmobiliaria: cap.bolsaInmobiliaria,
+      comisionPorcentaje: cap.comisionPorcentaje || 5,
+      propietarioId: realUser?.id || "USR-DIR-01",
+      asesorAsignado: realUser?.nombre || "Lic. Adriana Arroyo",
+      visibilidad: {
+        direccionExacta: "Asesor",
+        claveCatastral: "Solo Directora",
+        folioReal: "Solo Directora",
+        partida: "Solo Directora",
+        colindancias: "Asesor",
+        etapaInfonavit: "Asesor",
+      },
+      datosPrivados: {
+        direccionExacta: cap.colonia,
+        claveCatastral: "Por capturar",
+        folioReal: "Por capturar",
+        partida: "Por capturar",
+        colindancias: cap.notas,
+        etapaInfonavit: "Expediente inicial",
+      },
+      googleMapsPinUrl: "https://maps.google.com/?q=32.4895,-116.9210",
+      century21RefUrl: "https://www.century21mexico.com/propiedades/tijuana-baja-california",
+      videoLinks: [],
+      imagenes: [
+        cap.tipo === "Terreno"
+          ? "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80"
+          : "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
+      ],
+      mapX: 66,
+      mapY: 61,
+      descripcion: cap.notas,
+      reelGuion: `Voz en off (sin rostro): '${cap.tipo} en ${cap.colonia}, Tijuana, disponible con asesoría de VISIÓN Inmobiliaria.'`,
+    };
+    setProperties((prev) => [createdProp, ...prev]);
+    notify(`Captación aprobada e incorporada como ${newId}.`);
+  };
+
+  // SOFI IA generador de copy, SEO y guion de Reel sin rostro
+  const [sofiPropId, setSofiPropId] = useState("PROP-TIJ-101");
+  const sofiProp = useMemo(
+    () => properties.find((p) => p.id === sofiPropId) || properties[0],
+    [properties, sofiPropId]
+  );
+  const sofiOutput = useMemo(() => {
+    if (!sofiProp) return "";
+    const comisionMonto = Math.round(
+      (Number(sofiProp.precio || 0) * Number(sofiProp.comisionPorcentaje || 0)) / 100
+    );
+    return [
+      `[COPY COMERCIAL — ${sofiProp.id}]`,
+      `${sofiProp.titulo} | $${formatMoney(sofiProp.precio, sofiProp.moneda)} ${sofiProp.periodo}`,
+      `Zona: ${sofiProp.colonia}, Tijuana, B.C. | Terreno: ${sofiProp.terrenoM2} m² | Const.: ${sofiProp.construccionM2} m²`,
+      `Bolsa Inmobiliaria: ${sofiProp.bolsaInmobiliaria ? `Sí (${sofiProp.comisionPorcentaje}% comisión / $${formatMoney(comisionMonto)} est.)` : "No (Inventario directo)"}`,
+      "",
+      `[SEO TIJUANA]`,
+      `Palabras clave: ${sofiProp.tipo.toLowerCase()} en ${sofiProp.operacion.toLowerCase()} en Tijuana, ${sofiProp.zona}, VISIÓN Inmobiliaria Tijuana, Lic. Adriana Arroyo.`,
+      "",
+      `[GUION REEL SIN ROSTRO (VOZ EN OFF)]`,
+      sofiProp.reelGuion ||
+        `Voz en off: 'Conoce esta opción en ${sofiProp.colonia}, Tijuana. Solicita información y pre-calificación con VISIÓN Inmobiliaria Tijuana.'`,
+    ].join("\n");
+  }, [sofiProp]);
+
+  // Contrato editable y carga/reemplazo de plantilla
+  const [contractEditableText, setContractEditableText] = useState(() => {
+    const p0 = INITIAL_PROPERTIES[1];
+    return contractTemplate
+      .replace("{{INMUEBLE}}", `${p0.titulo} (${p0.id})`)
+      .replace("{{PRECIO}}", `$${formatMoney(p0.precio)}`)
+      .replace("{{COMISION_PCT}}", String(p0.comisionPorcentaje || 5));
+  });
+
+  const handleTemplateFileUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setContractTemplate(reader.result);
+        setContractEditableText(reader.result);
+        notify("Plantilla de contrato actualizada.");
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  // Gestión de equipo: aprobar/suspender, contraseña temporal con eye toggle, eliminar, permisos
+  const [tempPassMap, setTempPassMap] = useState({});
+  const [visibleTempPassId, setVisibleTempPassId] = useState(null);
+
+  const handleGenerateTempPassword = (userId) => {
+    const temp = `VIS-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.floor(
+      10 + Math.random() * 89
+    )}`;
+    setTempPassMap((prev) => ({ ...prev, [userId]: temp }));
+    setVisibleTempPassId(userId);
+    setUsers((prev) =>
+      prev.map((u) => (u.id === userId ? { ...u, password: temp } : u))
+    );
+    notify("Contraseña temporal generada.");
+  };
+
+  const handleToggleUserStatus = (userId) => {
+    setUsers((prev) =>
+      prev.map((u) => {
+        if (u.id !== userId || u.rol === "Directora") return u;
+        const nextEstado = u.estado === "Aprobado" ? "Suspendido" : "Aprobado";
+        return { ...u, estado: nextEstado };
       })
     );
   };
 
-  const handleCreateProperty = (e) => {
-    e.preventDefault();
-    const isLand = newPropForm.type === 'Terreno';
-    const created = {
-      id: `PROP-${String(properties.length + 1).padStart(3, '0')}`,
-      title:
-        newPropForm.title.trim() ||
-        `${newPropForm.type} en ${newPropForm.operation} — ${newPropForm.colony}`,
-      operation: newPropForm.operation,
-      type: newPropForm.type,
-      zone: newPropForm.zone,
-      colony: newPropForm.colony || newPropForm.zone,
-      address: newPropForm.address || `${newPropForm.colony}, Tijuana, B.C.`,
-      cadastralKey: newPropForm.cadastralKey,
-      realFolio: newPropForm.realFolio,
-      partida: newPropForm.partida,
-      boundaries: newPropForm.boundaries,
-      processStage: newPropForm.processStage,
-      infonavitStage: newPropForm.infonavitStage,
-      processFlags: newPropForm.processFlags,
-      visibility: newPropForm.visibility,
-      price: Number(newPropForm.price) || 1500000,
-      currency: 'MXN',
-      promoNote: newPropForm.promoNote,
-      status: newPropForm.status,
-      landArea: Number(newPropForm.landArea) || 150,
-      buildArea: isLand ? 0 : Number(newPropForm.buildArea) || 0,
-      bedrooms: isLand ? 0 : Number(newPropForm.bedrooms) || 0,
-      bathrooms: isLand ? 0 : Number(newPropForm.bathrooms) || 0,
-      hasReel: false,
-      advisorId: currentUser?.id || 'DIR-01',
-      advisorName: currentUser?.name || 'Lic. Adriana Arroyo',
-      coords: { x: 55 + ((properties.length * 7) % 30), y: 40 + ((properties.length * 9) % 35) },
-      mapsUrl:
-        newPropForm.mapsUrl ||
-        'https://www.google.com/maps/search/?api=1&query=Tijuana+Baja+California',
-      image: isLand
-        ? 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80'
-        : 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80',
-      description:
-        newPropForm.description ||
-        'Inmueble registrado en VISIÓN Inmobiliaria Tijuana con expediente en seguimiento.',
-      checklistType: isLand ? 'Terreno' : 'Vivienda',
-      checklist: isLand
-        ? {
-            escrituraPrivadaRPPC: true,
-            libreGravamen: true,
-            predialAlCorriente: Boolean(newPropForm.processFlags.predialCorriente),
-            usoSueloHabitacional: true,
-            poligonoUrbanoInfonavit: true,
-            serviciosPieLote: Boolean(newPropForm.processFlags.certificadoCespt),
-            fueraZonaRiesgo: true
-          }
-        : {
-            escrituraInscritaRPPC: true,
-            libreGravamenOCartaSaldo: true,
-            predialAguaLuzAlDia: Boolean(newPropForm.processFlags.predialCorriente),
-            usoSueloHabitacional: true,
-            vidaUtil30Anos: true,
-            habitabilidadYEcotecnologias: true
-          }
-    };
-    setProperties((prev) => [created, ...prev]);
-    setShowNewPropForm(false);
+  const handleDeleteUser = (userId) => {
+    setUsers((prev) => prev.filter((u) => u.id !== userId || u.rol === "Directora"));
+    notify("Colaborador eliminado del equipo.");
   };
 
-  const handleCaptureSubmit = (e) => {
-    e.preventDefault();
-    const newCap = {
-      id: `CAP-0${captures.length + 1}`,
-      ...captureForm,
-      receivedAt: 'Justo ahora'
-    };
-    setCaptures((prev) => [newCap, ...prev]);
-    setCaptureSent(true);
-  };
-
-  const approveCaptureToInventory = (cap) => {
-    const isLand = cap.type === 'Terreno';
-    const newProp = {
-      id: `PROP-00${properties.length + 1}`,
-      title: `${cap.type} en ${cap.operation} — ${cap.colony}`,
-      operation: cap.operation,
-      type: cap.type,
-      zone: 'Casa Blanca / Las Torres',
-      colony: cap.colony,
-      address: `${cap.colony}, Tijuana, B.C.`,
-      cadastralKey: '',
-      realFolio: '',
-      partida: '',
-      boundaries: cap.area || '',
-      processStage: 'Disponible / Promoción',
-      infonavitStage: 'Por dictaminar',
-      processFlags: {
-        apartado: false,
-        contratoPromesa: false,
-        avaluo: false,
-        certificadoHipotecario: false,
-        certificadoFiscal: false,
-        certificadoCespt: false,
-        predialCorriente: cap.predialPaid.startsWith('Sí'),
-        luzCorriente: false,
-        infonavitActivo: isLand
-      },
-      visibility: {
-        publicFields: ['title', 'operation', 'type', 'zone', 'colony', 'price', 'landArea', 'description', 'mapsUrl'],
-        advisorFields: ['address', 'cadastralKey', 'processStage', 'infonavitStage', 'processFlags'],
-        directorOnlyFields: ['realFolio', 'partida', 'boundaries', 'advisorId']
-      },
-      price: Number(String(cap.expectedPrice).replace(/[^\d]/g, '')) || 1500000,
-      currency: 'MXN',
-      promoNote: 'Captación verificada',
-      status: 'DISPONIBLE',
-      landArea: Number(String(cap.area).replace(/[^\d]/g, '')) || 180,
-      buildArea: isLand ? 0 : 120,
-      bedrooms: isLand ? 0 : 3,
-      bathrooms: isLand ? 0 : 2,
-      hasReel: false,
-      advisorId: 'DIR-01',
-      advisorName: 'Lic. Adriana Arroyo',
-      coords: { x: 58, y: 52 },
-      mapsUrl: cap.mapsUrl || 'https://www.google.com/maps/search/?api=1&query=Tijuana+Baja+California',
-      image:
-        'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=900&q=80',
-      description: cap.notes || 'Inmueble captado directamente desde portal web.',
-      checklistType: isLand ? 'Terreno' : 'Vivienda',
-      checklist: isLand
-        ? {
-            escrituraPrivadaRPPC: cap.hasDeed.startsWith('Sí'),
-            libreGravamen: cap.lienStatus === 'Libre de gravamen',
-            predialAlCorriente: cap.predialPaid.startsWith('Sí'),
-            usoSueloHabitacional: true,
-            poligonoUrbanoInfonavit: true,
-            serviciosPieLote: true,
-            fueraZonaRiesgo: true
-          }
-        : {
-            escrituraInscritaRPPC: cap.hasDeed.startsWith('Sí'),
-            libreGravamenOCartaSaldo: cap.lienStatus === 'Libre de gravamen',
-            predialAguaLuzAlDia: cap.predialPaid.startsWith('Sí'),
-            usoSueloHabitacional: true,
-            vidaUtil30Anos: true,
-            habitabilidadYEcotecnologias: true
-          }
-    };
-    setProperties((prev) => [newProp, ...prev]);
-    setCaptures((prev) => prev.filter((item) => item.id !== cap.id));
-    setCrmTab('inventario');
-  };
-
-  // Registro CREAR CUENTA (sin contraseña precargada, con validaciones por rol)
-  const handleCreateAccountSubmit = (e) => {
-    e.preventDefault();
-    setRegError('');
-
-    if (
-      accountTypeReg === 'Agente Profesional Inmobiliario' &&
-      !regForm.license.trim()
-    ) {
-      setRegError(
-        'Para registrarte como Agente Profesional Inmobiliario es obligatorio escribir tu número de licencia inmobiliaria.'
-      );
-      return;
-    }
-
-    const parsedColonies = regForm.coloniesText
-      .split(',')
-      .map((c) => c.trim())
-      .filter(Boolean);
-
-    const newAcc = {
-      id: `USR-${String(accounts.length + 1).padStart(2, '0')}`,
-      name: regForm.name.trim(),
-      accountType: accountTypeReg,
-      email: regForm.email.trim(),
-      phone: regForm.phone.trim(),
-      address: regForm.address.trim(),
-      hasExperience: regForm.hasExperience === 'Sí',
-      experienceDuration:
-        regForm.hasExperience === 'Sí'
-          ? regForm.experienceDuration.trim() || 'Con experiencia previa'
-          : 'Sin experiencia previa',
-      hasCar: regForm.hasCar === 'Sí',
-      driverLicense: regForm.driverLicense.trim(),
-      colonies: parsedColonies,
-      sharedProperties: regForm.sharedProperties.trim(),
-      commissionPct: regForm.commissionPct.trim(),
-      doorEnabled: Boolean(regForm.doorEnabled),
-      license: regForm.license.trim() || 'No aplica / En trámite',
-      infonavitCert: regForm.infonavitCert.trim(),
-      otherCerts: regForm.otherCerts.trim(),
-      appraisalTypes: regForm.appraisalTypes,
-      status: 'Pendiente de aprobación',
-      tempPassword: '',
-      passwordHash: `sha256:${Math.random().toString(36).slice(2, 10)}...cifrada`,
-      permissions: {
-        publishDirect: false,
-        changeCriticalStatus: false,
-        viewAllLeads: false,
-        generateContracts: false
-      }
-    };
-
-    setAccounts((prev) => [...prev, newAcc]);
-    setRegSent(true);
-  };
-
-  // Generar contraseña temporal y disparar envío por WhatsApp o Correo
-  const generateTempPasswordForAccount = (accId, channel = 'whatsapp') => {
-    const tempPass = `VIS-${Math.random().toString(36).slice(2, 6).toUpperCase()}#${Math.floor(
-      10 + Math.random() * 89
-    )}`;
-    setAccounts((prev) =>
-      prev.map((a) =>
-        a.id === accId ? { ...a, status: 'Activo', tempPassword: tempPass } : a
-      )
-    );
-    const target = accounts.find((a) => a.id === accId);
-    if (!target) return;
-
-    const message = `Hola ${target.name}, tu cuenta en VISIÓN Inmobiliaria Tijuana (${target.accountType}) ha sido aprobada. Tu contraseña temporal de acceso es: ${tempPass}`;
-    const cleanPhone = target.phone.replace(/\D/g, '');
-
-    if (channel === 'whatsapp' && cleanPhone) {
-      window.open(
-        `https://wa.me/52${cleanPhone}?text=${encodeURIComponent(message)}`,
-        '_blank',
-        'noopener,noreferrer'
-      );
-    } else if (channel === 'email' && target.email) {
-      window.location.href = `mailto:${encodeURIComponent(
-        target.email
-      )}?subject=${encodeURIComponent(
-        'Acceso Aprobado y Contraseña Temporal — VISIÓN Inmobiliaria Tijuana'
-      )}&body=${encodeURIComponent(message)}`;
-    }
-  };
-
-  const deleteAccountById = (accId) => {
-    setAccounts((prev) => prev.filter((a) => a.id !== accId));
-  };
-
-  // Carga y reemplazo de plantillas de contrato (.docx, .pdf, .html, .txt)
-  const handleContractFileUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'archivo';
-
-    try {
-      let extractedText = '';
-      if (['txt', 'html', 'htm', 'md'].includes(ext)) {
-        extractedText = await file.text();
-      } else {
-        // Para .docx o .pdf en navegador sin librería externa, intentamos leer texto legible o generar plantilla base vinculada al archivo cargado
-        const rawText = await file.text().catch(() => '');
-        const printable = rawText.replace(/[^\x20-\x7E\n\r\táéíóúÁÉÍÓÚñÑüÜ]/g, ' ').trim();
-        extractedText =
-          printable.length > 120
-            ? printable.slice(0, 4000)
-            : `CONTRATO CARGADO (${file.name.toUpperCase()}) — VISIÓN INMOBILIARIA TIJUANA
-Archivo fuente: ${file.name} | Lugar: {{CIUDAD_FECHA}} | Fecha Firma: {{FECHA_FIRMA}}
-
-VENDEDOR: {{VENDEDOR_NOMBRE}} (RFC: {{VENDEDOR_RFC}} | CURP: {{VENDEDOR_CURP}})
-COMPRADOR: {{COMPRADOR_NOMBRE}} (RFC: {{COMPRADOR_RFC}} | CURP: {{COMPRADOR_CURP}})
-INMUEBLE / TERRENO: {{INMUEBLE_UBICACION}} | Clave Catastral: {{CLAVE_CATASTRAL}} | Folio Real: {{FOLIO_REAL}} | Partida: {{PARTIDA}}
-Medidas y Colindancias: {{MEDIDAS_COLINDANCIAS}}
-Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modalidad: {{MODALIDAD_PAGO}} | Cierre: {{FECHA_CIERRE}}`;
-      }
-
-      setContractTemplates((prev) => ({
-        ...prev,
-        [contractForm.docType]: {
-          fileName: file.name,
-          fileFormat: ext.toUpperCase(),
-          body: extractedText
-        }
-      }));
-      setContractUploadNotice(
-        `Contrato "${file.name}" cargado y reemplazado en "${contractForm.docType}".`
-      );
-    } catch {
-      setContractUploadNotice('No se pudo leer el archivo seleccionado.');
-    }
-    e.target.value = '';
-  };
-
-  const resetAllLocalData = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    setProperties(INITIAL_PROPERTIES);
-    setAccounts(INITIAL_ACCOUNTS);
-    setLeads(INITIAL_LEADS);
-    setCaptures(INITIAL_CAPTURES);
-    setNotaries(INITIAL_NOTARIES);
-    setAppraisers(INITIAL_APPRAISERS);
-    setContractTemplates(INITIAL_CONTRACT_TEMPLATES);
-  };
-
-  const visibleCrmProperties =
-    currentUser?.accountType === 'Directora'
-      ? properties
-      : properties.filter((p) => p.advisorId === currentUser?.id);
-
-  const visibleCrmLeads =
-    currentUser?.accountType === 'Directora'
-      ? leads
-      : leads.filter((l) => l.advisorId === currentUser?.id);
-
-  // ============================================================================
-  // RENDERIZADO DE CAMPOS DE PROPIEDAD SEGÚN NIVEL DE VISIBILIDAD
-  // ============================================================================
-  const renderPropertySensitiveInfo = (prop) => {
-    const isDirector = currentUser?.accountType === 'Directora';
-    const isAdvisor = Boolean(currentUser) && !isDirector;
-    const vis = prop.visibility || {
-      publicFields: [],
-      advisorFields: ['address', 'cadastralKey', 'processStage', 'infonavitStage', 'processFlags'],
-      directorOnlyFields: ['realFolio', 'partida', 'boundaries', 'advisorId']
-    };
-
-    const canSee = (field) => {
-      if (isDirector) return true;
-      if (vis.publicFields.includes(field)) return true;
-      if (isAdvisor && vis.advisorFields.includes(field)) return true;
-      return false;
-    };
-
-    const activeFlags = Object.entries(prop.processFlags || {})
-      .filter(([, v]) => Boolean(v))
-      .map(([k]) => k);
-
-    const flagLabels = {
-      apartado: 'Apartado',
-      contratoPromesa: 'Contrato de Promesa',
-      avaluo: 'Avalúo',
-      certificadoHipotecario: 'Cert. Hipotecario',
-      certificadoFiscal: 'Cert. Fiscal',
-      certificadoCespt: 'Cert. CESPT',
-      predialCorriente: 'Predial al Corriente',
-      luzCorriente: 'Luz al Corriente',
-      infonavitActivo: 'Proceso INFONAVIT'
-    };
-
-    return (
-      <div className="mt-3 pt-3 border-t border-[#EFE6D5] space-y-2 text-xs">
-        {canSee('processStage') && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2 py-0.5 rounded bg-[#16324F] text-[#E6C26B] font-semibold">
-              Etapa: {prop.processStage || 'Disponible / Promoción'}
-            </span>
-            {canSee('infonavitStage') && prop.infonavitStage && (
-              <span className="px-2 py-0.5 rounded bg-[#EFE6D5] text-[#16324F] font-medium">
-                INFONAVIT: {prop.infonavitStage}
-              </span>
-            )}
-          </div>
-        )}
-
-        {canSee('processFlags') && activeFlags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {activeFlags.map((fk) => (
-              <span
-                key={fk}
-                className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-medium"
-              >
-                ✓ {flagLabels[fk] || fk}
-              </span>
-            ))}
-          </div>
-        )}
-
-        <div className="grid sm:grid-cols-2 gap-1.5 text-[#16324F]/85">
-          {canSee('address') && (
-            <p>
-              <strong>Dirección:</strong> {prop.address}
-            </p>
-          )}
-          {canSee('cadastralKey') && prop.cadastralKey && (
-            <p>
-              <strong>Clave Catastral:</strong> {prop.cadastralKey}
-            </p>
-          )}
-          {canSee('realFolio') && prop.realFolio && (
-            <p>
-              <strong>Folio Real:</strong> {prop.realFolio}
-            </p>
-          )}
-          {canSee('partida') && prop.partida && (
-            <p>
-              <strong>Partida:</strong> {prop.partida}
-            </p>
-          )}
-        </div>
-
-        {canSee('boundaries') && prop.boundaries && (
-          <p className="text-[#16324F]/80">
-            <strong>Medidas y Colindancias:</strong> {prop.boundaries}
-          </p>
-        )}
-      </div>
+  const handleToggleUserPerm = (userId, permKey) => {
+    setUsers((prev) =>
+      prev.map((u) => {
+        if (u.id !== userId) return u;
+        return {
+          ...u,
+          permisos: {
+            ...u.permisos,
+            [permKey]: !u.permisos?.[permKey],
+          },
+        };
+      })
     );
   };
+
+  const handleCopy = (key, text) => {
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 1800);
+    notify("Copiado al portapapeles.");
+  };
+
+  const handleSharePropertyLink = (prop) => {
+    const shareText = `${prop.titulo} (${prop.colonia}, Tijuana) — $${formatMoney(
+      prop.precio,
+      prop.moneda
+    )} ${prop.periodo} | Ubicación: ${prop.googleMapsPinUrl}`;
+    handleCopy(`share-${prop.id}`, shareText);
+  };
+
+  const currentPreviewObj = PREVIEW_MODES.find((m) => m.id === previewMode) || PREVIEW_MODES[0];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F3EB] text-[#16324F]">
-      {/* ====================================================================
-          ENCABEZADO LIMPIO: SOLO LOGOTIPO + VISIÓN INMOBILIARIA TIJUANA
-      ==================================================================== */}
-      <header className="sticky top-0 z-40 bg-[#16324F] text-[#FCFBF8] border-b-2 border-[#C89D3C] shadow-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+    <div
+      className="min-h-screen flex flex-col text-[#13293D]"
+      style={{ backgroundColor: PALETTE.sandBase }}
+    >
+      {/* BANNER FIJO SUPERIOR CUANDO LA DIRECTORA PREVISUALIZA OTRO ROL (SIN CERRAR SU SESIÓN) */}
+      {isDirectorReal && previewMode !== "directora" && (
+        <div
+          className="fixed top-0 inset-x-0 z-50 border-b border-[#E6C26B] px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+          style={{ backgroundColor: PALETTE.slateNavyDeep, color: PALETTE.sandBase }}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-2 py-0.5 rounded bg-[#C89D3C] text-[#0F243A] font-bold uppercase text-[10px]">
+              Previsualización Activa: {currentPreviewObj.label}
+            </span>
+            <span className="text-[#DFD3BE]">
+              Visible: <strong>{effectiveRole}</strong> • Edición en tiempo real:{" "}
+              <strong>{canEditInCurrentView ? "Habilitada" : "Solo lectura"}</strong>
+            </span>
+          </div>
           <button
-            onClick={() => setActiveTab('catalogo')}
-            className="flex items-center gap-3 text-left group focus:outline-none"
+            type="button"
+            onClick={() => setPreviewMode("directora")}
+            className="px-3 py-1 rounded-lg bg-[#E6C26B] text-[#0F243A] font-bold flex items-center gap-1 hover:bg-[#C89D3C] transition"
           >
-            <VisionLogo className="w-12 h-12 shrink-0 transition-transform group-hover:scale-105" />
-            <div>
-              <span className="block text-lg sm:text-xl font-serif font-bold tracking-wide text-[#E6C26B]">
-                VISIÓN Inmobiliaria Tijuana
-              </span>
-              <span className="block text-xs tracking-widest uppercase text-[#EFE6D5]/90">
-                Bienes Raíces • Tijuana, B.C.
-              </span>
-            </div>
+            <RotateCcw className="w-3.5 h-3.5" />
+            Volver a Vista Real Directora
+          </button>
+        </div>
+      )}
+
+      {/* NOTIFICACIÓN FLOTANTE */}
+      {toastMsg && (
+        <div className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl bg-[#16324F] text-[#F7F3EB] border border-[#C89D3C] px-4 py-3 text-xs font-medium shadow-lg flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-[#E6C26B] shrink-0" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+
+      {/* ENCABEZADO PRINCIPAL */}
+      <header
+        className={`sticky z-30 border-b border-[#C89D3C]/40 ${
+          isDirectorReal && previewMode !== "directora" ? "top-11 sm:top-9" : "top-0"
+        }`}
+        style={{ backgroundColor: PALETTE.slateNavy }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setActiveTab("comprar")}
+            className="text-left focus:outline-none"
+          >
+            <VisionLogo size={42} showSubtext={true} />
           </button>
 
-          <nav className="flex flex-wrap items-center gap-2 sm:gap-4 text-sm font-medium">
-            <button
-              onClick={() => setActiveTab('catalogo')}
-              className={`px-2.5 py-1.5 rounded transition ${
-                activeTab === 'catalogo'
-                  ? 'text-[#E6C26B] border-b-2 border-[#C89D3C]'
-                  : 'text-[#FCFBF8]/90 hover:text-[#E6C26B]'
-              }`}
-            >
-              Quiero Comprar / Rentar
-            </button>
-            <button
-              onClick={() => setActiveTab('vender')}
-              className={`px-2.5 py-1.5 rounded transition ${
-                activeTab === 'vender'
-                  ? 'text-[#E6C26B] border-b-2 border-[#C89D3C]'
-                  : 'text-[#FCFBF8]/90 hover:text-[#E6C26B]'
-              }`}
-            >
-              Quiero Vender / Rentar
-            </button>
-            <button
-              onClick={() => setActiveTab('blog')}
-              className={`px-2.5 py-1.5 rounded transition ${
-                activeTab === 'blog'
-                  ? 'text-[#E6C26B] border-b-2 border-[#C89D3C]'
-                  : 'text-[#FCFBF8]/90 hover:text-[#E6C26B]'
-              }`}
-            >
-              Blog Tijuana
-            </button>
-            <button
-              onClick={() => setActiveTab('directorio')}
-              className={`px-2.5 py-1.5 rounded transition ${
-                activeTab === 'directorio'
-                  ? 'text-[#E6C26B] border-b-2 border-[#C89D3C]'
-                  : 'text-[#FCFBF8]/90 hover:text-[#E6C26B]'
-              }`}
-            >
-              Notarías y Peritos
-            </button>
-            <button
-              onClick={() => {
-                setRegSent(false);
-                setRegError('');
-                setActiveTab('registro');
-              }}
-              className={`px-2.5 py-1.5 rounded transition ${
-                activeTab === 'registro'
-                  ? 'text-[#E6C26B] border-b-2 border-[#C89D3C]'
-                  : 'text-[#FCFBF8]/90 hover:text-[#E6C26B]'
-              }`}
-            >
-              CREAR CUENTA
-            </button>
+          <nav className="flex flex-wrap items-center gap-1.5 text-xs">
+            {[
+              { id: "comprar", label: "Quiero Comprar / Rentar", icon: Home },
+              { id: "vender", label: "Quiero Vender / Rentar", icon: Plus },
+              { id: "blog", label: "Blog Tijuana", icon: BookOpen },
+              { id: "notarias", label: "Notarías y Peritos", icon: Scale },
+              { id: "crear-cuenta", label: "CREAR CUENTA", icon: UserPlus },
+            ].map((item) => {
+              const IconComp = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`px-3 py-2 rounded-lg font-medium flex items-center gap-1.5 transition ${
+                    active
+                      ? "bg-[#C89D3C] text-[#0F243A] font-bold"
+                      : "text-[#F7F3EB] hover:bg-white/10 border border-transparent hover:border-[#C89D3C]/40"
+                  }`}
+                >
+                  <IconComp className="w-3.5 h-3.5 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
 
-            {currentUser ? (
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setActiveTab('crm')}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#C89D3C] text-[#16324F] font-semibold hover:bg-[#E6C26B] transition flex items-center gap-1.5"
-                >
-                  <Shield className="w-4 h-4" />
-                  CRM ({currentUser.accountType})
-                </button>
-                <button
-                  onClick={() => {
-                    setCurrentUser(null);
-                    setActiveTab('catalogo');
-                  }}
-                  title="Cerrar sesión"
-                  className="p-2 rounded-lg border border-[#C89D3C]/50 text-[#EFE6D5] hover:bg-white/10"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              </div>
+            {session?.isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("crm")}
+                className={`px-3 py-2 rounded-lg font-semibold flex items-center gap-1.5 border transition ${
+                  activeTab === "crm"
+                    ? "bg-[#EFE6D5] text-[#16324F] border-[#C89D3C]"
+                    : "bg-[#0F243A] text-[#E6C26B] border-[#C89D3C]"
+                }`}
+              >
+                <Briefcase className="w-3.5 h-3.5" />
+                <span>CRM</span>
+              </button>
+            )}
+
+            {!session?.isAuthenticated ? (
+              <button
+                type="button"
+                onClick={openLoginModal}
+                className="px-3.5 py-2 rounded-lg font-semibold flex items-center gap-1.5 bg-[#0F243A] text-[#E6C26B] border border-[#C89D3C] hover:bg-[#C89D3C] hover:text-[#0F243A] transition"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Iniciar Sesión</span>
+              </button>
             ) : (
               <button
-                onClick={openLoginModal}
-                className="px-3.5 py-1.5 rounded-lg border border-[#C89D3C] text-[#E6C26B] hover:bg-[#C89D3C] hover:text-[#16324F] transition flex items-center gap-1.5"
+                type="button"
+                onClick={handleLogout}
+                className="px-3 py-2 rounded-lg font-semibold flex items-center gap-1.5 bg-[#0F243A] text-[#F7F3EB] border border-[#DFD3BE]/40 hover:border-[#E6C26B] transition"
               >
-                <Lock className="w-4 h-4" />
-                Iniciar Sesión
+                <LogOut className="w-3.5 h-3.5 text-[#E6C26B]" />
+                <span>Cerrar Sesión</span>
               </button>
             )}
           </nav>
         </div>
-      </header>
 
-      {/* ====================================================================
-          CONTENIDO PRINCIPAL POR PESTAÑA
-      ==================================================================== */}
-      <main className="flex-1">
-        {/* VISTA 1: CATÁLOGO + MAPA ESTILO CENTURY 21 */}
-        {activeTab === 'catalogo' && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-            <div className="mb-5 flex flex-col md:flex-row md:items-end justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold tracking-widest uppercase text-[#9E7621]">
-                  Propiedades en Venta y Renta • Tijuana, Baja California
-                </p>
-                <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#16324F] mt-1">
-                  Encuentra tu próxima casa o terreno en Tijuana
-                </h1>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setShowMap((v) => !v)}
-                  className="px-3.5 py-2 rounded-lg bg-[#16324F] text-[#FCFBF8] text-sm font-medium flex items-center gap-2 hover:bg-[#1e4268] transition shadow-sm"
-                >
-                  {showMap ? (
-                    <>
-                      <EyeOff className="w-4 h-4 text-[#C89D3C]" />
-                      Ocultar mapa
-                    </>
-                  ) : (
-                    <>
-                      <MapIcon className="w-4 h-4 text-[#C89D3C]" />
-                      Lista + Mapa
-                    </>
-                  )}
-                </button>
+        {/* Selector de rol de previsualización exclusivo para Directora autenticada */}
+        {isDirectorReal && (
+          <div className="border-t border-[#C89D3C]/25 bg-[#0F243A] px-4 sm:px-6 py-1.5">
+            <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#DFD3BE]">
+              <span className="font-semibold text-[#E6C26B]">
+                Control de Vista Directora (Lic. Adriana Arroyo):
+              </span>
+              <div className="flex flex-wrap items-center gap-1">
+                {PREVIEW_MODES.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setPreviewMode(m.id)}
+                    className={`px-2 py-0.5 rounded font-medium transition ${
+                      previewMode === m.id
+                        ? "bg-[#C89D3C] text-[#0F243A] font-bold"
+                        : "bg-white/5 text-[#F7F3EB] hover:bg-white/15"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
               </div>
             </div>
+          </div>
+        )}
+      </header>
 
-            {/* Barra de Filtros */}
-            <div className="bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-xl p-4 shadow-sm mb-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+      {/* CUERPO PRINCIPAL */}
+      <main
+        className={`flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 ${
+          isDirectorReal && previewMode !== "directora" ? "pt-10" : ""
+        }`}
+      >
+        {/* ============================================================
+            PESTAÑA 1: QUIERO COMPRAR / RENTAR + MAPA TIJUANA (CENTURY 21)
+           ============================================================ */}
+        {activeTab === "comprar" && (
+          <>
+            <section
+              className="rounded-2xl p-5 sm:p-6 border border-[#DFD3BE]"
+              style={{ backgroundColor: PALETTE.sandWarm }}
+            >
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
                 <div>
-                  <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#16324F] bg-[#FCFBF8] px-3 py-1 rounded-full border border-[#C89D3C]/50 mb-2">
+                    <Sparkles className="w-3.5 h-3.5 text-[#C89D3C]" />
+                    Tijuana, Baja California • RED VISION inmobiliaria
+                  </div>
+                  <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#16324F]">
+                    Catálogo y Mapa Interactivo en Tijuana
+                  </h1>
+                  <p className="text-sm text-[#52657A] mt-1">
+                    Explora casas, residencias, terrenos y rentas en Tijuana. El pin exacto de Google Maps se reserva para prospectos y equipo autorizado.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <a
+                    href="https://www.century21mexico.com/propiedades/tijuana-baja-california"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3 py-2 rounded-lg text-xs font-semibold bg-[#FCFBF8] text-[#16324F] border border-[#C89D3C] flex items-center gap-1.5 hover:bg-[#EFE6D5]"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-[#C89D3C]" />
+                    Referencia Century 21 Tijuana
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("split")}
+                    className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1 border ${
+                      viewMode === "split"
+                        ? "bg-[#16324F] text-[#F7F3EB] border-[#16324F]"
+                        : "bg-[#FCFBF8] text-[#16324F] border-[#DFD3BE]"
+                    }`}
+                  >
+                    <MapIcon className="w-3.5 h-3.5" /> Lista + Mapa
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("grid")}
+                    className={`px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1 border ${
+                      viewMode === "grid"
+                        ? "bg-[#16324F] text-[#F7F3EB] border-[#16324F]"
+                        : "bg-[#FCFBF8] text-[#16324F] border-[#DFD3BE]"
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" /> Cuadrícula
+                  </button>
+                </div>
+              </div>
+
+              {/* Filtros */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#52657A] mb-1">
                     Operación
                   </label>
                   <select
-                    value={filterOperation}
-                    onChange={(e) => setFilterOperation(e.target.value)}
-                    className="w-full rounded-lg border border-[#EFE6D5] bg-[#F7F3EB]/60 px-3 py-2 text-sm focus:border-[#C89D3C] focus:outline-none"
+                    value={operacionFilter}
+                    onChange={(e) => setOperacionFilter(e.target.value)}
+                    className="w-full rounded-xl bg-[#FCFBF8] border border-[#DFD3BE] px-3 py-2 text-sm"
                   >
                     <option value="Todas">Todas</option>
                     <option value="Venta">Venta</option>
@@ -1918,211 +1938,184 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#16324F] mb-1">Tipo</label>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#52657A] mb-1">
+                    Tipo de Inmueble
+                  </label>
                   <select
-                    value={filterType}
-                    onChange={(e) => setFilterType(e.target.value)}
-                    className="w-full rounded-lg border border-[#EFE6D5] bg-[#F7F3EB]/60 px-3 py-2 text-sm focus:border-[#C89D3C] focus:outline-none"
+                    value={tipoFilter}
+                    onChange={(e) => setTipoFilter(e.target.value)}
+                    className="w-full rounded-xl bg-[#FCFBF8] border border-[#DFD3BE] px-3 py-2 text-sm"
                   >
-                    <option value="Todos">Casa / Terreno / Todos</option>
+                    <option value="Todos">Todos</option>
                     <option value="Casa">Casa</option>
+                    <option value="Residencia">Residencia</option>
                     <option value="Terreno">Terreno</option>
                     <option value="Departamento">Departamento</option>
-                    <option value="Oficina">Oficina / Local</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#52657A] mb-1">
+                    Estatus / Renta
+                  </label>
+                  <select
+                    value={estatusFilter}
+                    onChange={(e) => setEstatusFilter(e.target.value)}
+                    className="w-full rounded-xl bg-[#FCFBF8] border border-[#DFD3BE] px-3 py-2 text-sm"
+                  >
+                    <option value="Todos">Todos los estatus</option>
+                    {RENTAL_STATUSES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#52657A] mb-1">
                     Zona Tijuana
                   </label>
                   <select
-                    value={filterZone}
-                    onChange={(e) => setFilterZone(e.target.value)}
-                    className="w-full rounded-lg border border-[#EFE6D5] bg-[#F7F3EB]/60 px-3 py-2 text-sm focus:border-[#C89D3C] focus:outline-none"
+                    value={zonaFilter}
+                    onChange={(e) => setZonaFilter(e.target.value)}
+                    className="w-full rounded-xl bg-[#FCFBF8] border border-[#DFD3BE] px-3 py-2 text-sm"
                   >
                     <option value="Todas">Todas las zonas</option>
-                    <option value="Casa Blanca / Las Torres">Casa Blanca / Las Torres</option>
+                    <option value="Casa Blanca">Casa Blanca / Las Torres</option>
+                    <option value="Chapultepec">Chapultepec / Hipódromo</option>
                     <option value="El Florido">El Florido</option>
-                    <option value="Chapultepec / Hipódromo">Chapultepec / Hipódromo</option>
                     <option value="Zona Río">Zona Río</option>
                     <option value="Playas de Tijuana">Playas de Tijuana</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#16324F] mb-1">
-                    Recámaras
-                  </label>
-                  <select
-                    value={filterBedrooms}
-                    onChange={(e) => setFilterBedrooms(e.target.value)}
-                    className="w-full rounded-lg border border-[#EFE6D5] bg-[#F7F3EB]/60 px-3 py-2 text-sm focus:border-[#C89D3C] focus:outline-none"
-                  >
-                    <option value="Todas">Cualquiera</option>
-                    <option value="2">2+ recámaras</option>
-                    <option value="3">3+ recámaras</option>
-                  </select>
-                </div>
-
-                <div className="lg:col-span-2">
-                  <label className="block text-xs font-semibold text-[#16324F] mb-1">
-                    Colonia o palabra clave
+                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-[#52657A] mb-1">
+                    Buscar Colonia o Folio
                   </label>
                   <div className="relative">
-                    <Search className="w-4 h-4 text-[#16324F]/50 absolute left-3 top-2.5" />
+                    <Search className="w-4 h-4 text-[#52657A] absolute left-3 top-2.5" />
                     <input
                       type="text"
-                      value={filterQuery}
-                      onChange={(e) => setFilterQuery(e.target.value)}
-                      placeholder="Ej. El Pípila, Casa Blanca, Crediterreno..."
-                      className="w-full rounded-lg border border-[#EFE6D5] bg-[#F7F3EB]/60 pl-9 pr-3 py-2 text-sm focus:border-[#C89D3C] focus:outline-none"
+                      value={queryText}
+                      onChange={(e) => setQueryText(e.target.value)}
+                      placeholder="Ej. Casa Blanca, PROP-TIJ..."
+                      className="w-full rounded-xl bg-[#FCFBF8] border border-[#DFD3BE] pl-9 pr-3 py-2 text-sm"
                     />
                   </div>
                 </div>
               </div>
+            </section>
 
-              <div className="mt-3 pt-3 border-t border-[#EFE6D5] flex flex-wrap items-center justify-between gap-2 text-xs text-[#16324F]/80">
-                <span>
-                  Mostrando <strong>{filteredProperties.length}</strong> propiedades verificadas en
-                  Tijuana
-                </span>
-                <div className="flex items-center gap-2">
-                  <span>Ordenar por:</span>
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="rounded border border-[#EFE6D5] bg-white px-2 py-1 text-xs font-medium"
-                  >
-                    <option value="recientes">Más recientes</option>
-                    <option value="precio-asc">Precio: menor a mayor</option>
-                    <option value="precio-desc">Precio: mayor a menor</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* Vista dividida Lista + Mapa Interactivo estilo Century 21 */}
-            <div className={`grid grid-cols-1 ${showMap ? 'lg:grid-cols-12' : ''} gap-6`}>
-              <div className={showMap ? 'lg:col-span-7 space-y-4' : 'grid md:grid-cols-2 gap-4'}>
-                {filteredProperties.map((prop) => {
-                  const check = evaluatePropertyChecklist(prop);
-                  const isHighlighted = hoveredPropId === prop.id || selectedPinId === prop.id;
+            {/* Lista + Mapa */}
+            <div
+              className={
+                viewMode === "split"
+                  ? "grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+                  : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+              }
+            >
+              <div className={viewMode === "split" ? "lg:col-span-7 space-y-4" : "contents"}>
+                {visibleProperties.map((prop) => {
+                  const isSelected = activeProperty?.id === prop.id;
+                  const coverImg = prop.imagenes?.[0];
                   return (
                     <article
                       key={prop.id}
-                      onMouseEnter={() => setHoveredPropId(prop.id)}
-                      onMouseLeave={() => setHoveredPropId(null)}
-                      className={`bg-[#FCFBF8] rounded-xl overflow-hidden border transition shadow-sm flex flex-col sm:flex-row ${
-                        isHighlighted
-                          ? 'border-[#C89D3C] ring-2 ring-[#C89D3C]/30'
-                          : 'border-[#EFE6D5]'
+                      onClick={() => setSelectedPropId(prop.id)}
+                      className={`rounded-2xl overflow-hidden border transition cursor-pointer ${
+                        viewMode === "split" ? "flex flex-col sm:flex-row" : "flex flex-col"
+                      } ${
+                        isSelected
+                          ? "border-[#C89D3C] ring-1 ring-[#C89D3C]"
+                          : "border-[#DFD3BE] hover:border-[#C89D3C]"
                       }`}
+                      style={{ backgroundColor: PALETTE.cardSurface }}
                     >
-                      <div className="relative sm:w-64 h-52 sm:h-auto shrink-0">
+                      <div
+                        className={`relative shrink-0 bg-[#EFE6D5] ${
+                          viewMode === "split" ? "sm:w-56 h-48 sm:h-auto" : "h-48 w-full"
+                        }`}
+                      >
                         <img
-                          src={prop.image}
-                          alt={prop.title}
+                          src={coverImg}
+                          alt={prop.titulo}
                           className="w-full h-full object-cover"
                         />
-                        <span
-                          className={`absolute top-3 left-3 px-2.5 py-1 rounded text-[11px] font-bold tracking-wide uppercase shadow ${
-                            prop.status === 'DISPONIBLE'
-                              ? 'bg-[#16324F] text-[#E6C26B]'
-                              : prop.status === 'APARTADA'
-                              ? 'bg-[#C89D3C] text-[#16324F]'
-                              : 'bg-amber-800 text-white'
-                          }`}
-                        >
-                          {prop.status}
+                        <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#16324F] text-[#E6C26B] border border-[#C89D3C]/60">
+                          {prop.estatus}
                         </span>
-
-                        <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1">
-                          {prop.hasReel && (
-                            <span className="px-2 py-0.5 rounded bg-[#16324F]/90 text-[#FCFBF8] text-[11px] flex items-center gap-1">
-                              <Video className="w-3 h-3 text-[#C89D3C]" />
-                              Reel • Video
-                            </span>
-                          )}
-                          <span
-                            className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-                              check.isReady
-                                ? 'bg-emerald-800 text-white'
-                                : 'bg-slate-700 text-white'
-                            }`}
-                          >
-                            {check.label}
+                        {prop.bolsaInmobiliaria && (
+                          <span className="absolute bottom-3 left-3 px-2 py-0.5 rounded text-[10px] font-bold bg-[#C89D3C] text-[#0F243A]">
+                            BOLSA INMOBILIARIA ({prop.comisionPorcentaje}%)
                           </span>
-                        </div>
+                        )}
                       </div>
 
-                      <div className="p-4 flex-1 flex flex-col justify-between">
+                      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
                         <div>
-                          <div className="flex items-baseline justify-between gap-2">
-                            <p className="text-xl font-bold text-[#16324F]">
-                              {formatMoney(prop.price, prop.currency)}
-                              {prop.operation === 'Renta' && (
-                                <span className="text-xs font-normal text-[#16324F]/70"> / mes</span>
-                              )}
-                            </p>
-                            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[#EFE6D5] text-[#16324F]">
-                              {prop.type} • {prop.operation}
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-semibold uppercase tracking-wider text-[#C89D3C]">
+                              {prop.operacion} • {prop.tipo}
+                            </span>
+                            <span className="text-[#52657A]">{prop.id}</span>
+                          </div>
+                          <h2 className="font-serif text-lg font-bold text-[#16324F] mt-0.5">
+                            {prop.titulo}
+                          </h2>
+                          <p className="text-xs text-[#52657A] flex items-center gap-1 mt-1">
+                            <MapPin className="w-3.5 h-3.5 text-[#C89D3C] shrink-0" />
+                            {prop.colonia}, {prop.municipio}, B.C.
+                          </p>
+                          <div className="mt-2.5 text-xl font-bold text-[#16324F]">
+                            ${formatMoney(prop.precio, prop.moneda)}{" "}
+                            <span className="text-xs font-normal text-[#52657A]">
+                              {prop.periodo}
                             </span>
                           </div>
-
-                          {prop.promoNote && (
-                            <p className="text-xs font-medium text-[#9E7621] mt-0.5">
-                              {prop.promoNote}
-                            </p>
-                          )}
-
-                          <h2 className="font-semibold text-base text-[#16324F] mt-1.5 leading-snug">
-                            {prop.title}
-                          </h2>
-                          <p className="text-xs text-[#16324F]/75 flex items-center gap-1 mt-1">
-                            <MapPin className="w-3.5 h-3.5 text-[#C89D3C] shrink-0" />
-                            {prop.colony}
-                          </p>
-
-                          <div className="flex flex-wrap gap-3 text-xs text-[#16324F]/85 mt-3 pt-2.5 border-t border-[#EFE6D5]">
+                          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs border-t border-[#EFE6D5] pt-2">
                             <span>
-                              <strong>{prop.landArea} m²</strong> terreno
+                              <strong>Terreno:</strong> {prop.terrenoM2} m²
                             </span>
-                            {prop.buildArea > 0 && (
+                            {prop.construccionM2 > 0 && (
                               <span>
-                                <strong>{prop.buildArea} m²</strong> const.
+                                <strong>Const.:</strong> {prop.construccionM2} m²
                               </span>
                             )}
-                            {prop.bedrooms > 0 && <span>{prop.bedrooms} rec.</span>}
-                            {prop.bathrooms > 0 && <span>{prop.bathrooms} baños</span>}
+                            {prop.recamaras > 0 && (
+                              <span>
+                                <strong>Rec.:</strong> {prop.recamaras}
+                              </span>
+                            )}
                           </div>
-
-                          {renderPropertySensitiveInfo(prop)}
                         </div>
 
-                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                           <button
-                            onClick={() => setSelectedPropertyDetail(prop)}
-                            className="px-3.5 py-1.5 rounded-lg bg-[#16324F] text-[#FCFBF8] text-xs font-semibold hover:bg-[#1f446b] transition"
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDetailProperty(prop);
+                            }}
+                            className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#16324F] text-[#F7F3EB] hover:bg-[#0F243A]"
                           >
-                            Ver Ficha Completa
+                            Ver Ficha
                           </button>
-                          <a
-                            href={prop.mapsUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-3 py-1.5 rounded-lg border border-[#C89D3C] text-[#16324F] text-xs font-semibold hover:bg-[#EFE6D5] transition flex items-center gap-1"
-                          >
-                            <MapPin className="w-3.5 h-3.5 text-[#C89D3C]" />
-                            Ver en Google Maps
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                          <button
-                            onClick={() => setSelectedPinId(prop.id)}
-                            className="px-2.5 py-1.5 rounded-lg text-xs text-[#16324F]/75 hover:text-[#16324F] underline"
-                          >
-                            Ubicar pin
-                          </button>
+
+                          {!isPublicView && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSharePropertyLink(prop);
+                              }}
+                              className="px-3 py-2 rounded-lg text-xs font-semibold bg-[#EFE6D5] text-[#16324F] border border-[#C89D3C]/50 flex items-center gap-1 hover:bg-[#E5D7BC]"
+                            >
+                              <Share2 className="w-3.5 h-3.5 text-[#C89D3C]" />
+                              Compartir Ubicación
+                            </button>
+                          )}
                         </div>
                       </div>
                     </article>
@@ -2130,1944 +2123,1163 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                 })}
               </div>
 
-              {/* Mapa Interactivo con Arrastre, Zoom, "Buscar al mover el mapa" y Tarjeta Flotante */}
-              {showMap && (
-                <div className="lg:col-span-5">
-                  <div className="sticky top-24 bg-white rounded-xl border border-[#C89D3C]/60 shadow-sm overflow-hidden h-[560px] flex flex-col">
-                    <div className="p-3 bg-white border-b border-slate-200 flex items-center justify-between gap-2 text-xs">
-                      <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700">
-                        <input
-                          type="checkbox"
-                          checked={searchOnMapMove}
-                          onChange={(e) => setSearchOnMapMove(e.target.checked)}
-                          className="rounded border-slate-300 text-[#16324F]"
-                        />
-                        Buscar al mover el mapa
-                      </label>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setMapZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
-                          className="px-2 py-0.5 rounded border border-slate-300 font-bold hover:bg-slate-100"
-                          title="Acercar"
-                        >
-                          +
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setMapZoom((z) => Math.max(0.85, Number((z - 0.15).toFixed(2))))}
-                          className="px-2 py-0.5 rounded border border-slate-300 font-bold hover:bg-slate-100"
-                          title="Alejar"
-                        >
-                          −
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMapZoom(1);
-                            setMapPan({ x: 0, y: 0 });
-                          }}
-                          className="px-2 py-0.5 rounded border border-slate-300 text-[11px] hover:bg-slate-100"
-                          title="Centrar mapa"
-                        >
-                          Centrar
-                        </button>
+              {/* Mapa Interactivo de Tijuana estilo Century 21 */}
+              {viewMode === "split" && (
+                <aside
+                  className="lg:col-span-5 lg:sticky lg:top-24 rounded-2xl border border-[#DFD3BE] overflow-hidden bg-white"
+                >
+                  <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-white">
+                    <div>
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        Tijuana, B.C. • Zoom {Math.round(mapZoom * 100)}%
+                      </div>
+                      <div className="text-sm font-bold text-[#16324F]">
+                        {activeProperty ? activeProperty.colonia : "Tijuana"}
                       </div>
                     </div>
 
-                    <div
-                      onMouseDown={(e) => {
-                        setIsDraggingMap(true);
-                        dragStartRef.current = { x: e.clientX - mapPan.x, y: e.clientY - mapPan.y };
-                      }}
-                      onMouseMove={(e) => {
-                        if (!isDraggingMap) return;
-                        setMapPan({
-                          x: Math.max(-110, Math.min(110, e.clientX - dragStartRef.current.x)),
-                          y: Math.max(-110, Math.min(110, e.clientY - dragStartRef.current.y))
-                        });
-                      }}
-                      onMouseUp={() => setIsDraggingMap(false)}
-                      onMouseLeave={() => setIsDraggingMap(false)}
-                      className={`relative flex-1 bg-[#F8F9FA] overflow-hidden select-none ${
-                        isDraggingMap ? 'cursor-grabbing' : 'cursor-grab'
-                      }`}
-                    >
-                      <div
-                        style={{
-                          transform: `translate(${mapPan.x}px, ${mapPan.y}px) scale(${mapZoom})`,
-                          transformOrigin: 'center center'
-                        }}
-                        className="w-full h-full transition-transform duration-75"
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setSearchOnMove((v) => !v)}
+                        className={`px-2 py-1 rounded text-[11px] font-semibold border ${
+                          searchOnMove
+                            ? "bg-[#16324F] text-[#E6C26B] border-[#16324F]"
+                            : "bg-white text-slate-600 border-slate-300"
+                        }`}
                       >
-                        <svg
-                          viewBox="0 0 400 400"
-                          className="w-full h-full object-cover"
-                          aria-label="Mapa interactivo de Tijuana"
-                        >
-                          <rect width="400" height="400" fill="#F8F9FA" />
-                          <path d="M0 0 H58 L46 210 L62 400 H0 Z" fill="#E3EEF8" />
-                          <circle cx="195" cy="185" r="24" fill="#E6F4EA" />
-                          <rect x="260" y="210" width="42" height="28" rx="6" fill="#E6F4EA" />
-                          <path
-                            d="M55 65 Q180 95 385 110"
-                            stroke="#FDE293"
-                            strokeWidth="7"
-                            fill="none"
-                          />
-                          <path
-                            d="M90 40 L230 220 L365 340"
-                            stroke="#FFFFFF"
-                            strokeWidth="8"
-                            fill="none"
-                          />
-                          <path
-                            d="M90 40 L230 220 L365 340"
-                            stroke="#DADCE0"
-                            strokeWidth="1.5"
-                            fill="none"
-                          />
-                          <path
-                            d="M140 310 Q240 245 360 185"
-                            stroke="#FDE293"
-                            strokeWidth="6"
-                            fill="none"
-                          />
-                          <path
-                            d="M70 165 H370 M115 245 H355 M165 35 V375 M265 40 V370"
-                            stroke="#FFFFFF"
-                            strokeWidth="5"
-                            fill="none"
-                          />
-                          <text x="15" y="235" fill="#5F6368" fontSize="9" fontWeight="600">
-                            PLAYAS DE
-                          </text>
-                          <text x="18" y="246" fill="#5F6368" fontSize="9" fontWeight="600">
-                            TIJUANA
-                          </text>
-                          <text x="155" y="105" fill="#3C4043" fontSize="10" fontWeight="700">
-                            ZONA RÍO
-                          </text>
-                          <text x="148" y="175" fill="#3C4043" fontSize="10" fontWeight="700">
-                            CHAPULTEPEC
-                          </text>
-                          <text x="248" y="175" fill="#3C4043" fontSize="10" fontWeight="700">
-                            CASA BLANCA
-                          </text>
-                          <text x="255" y="205" fill="#5F6368" fontSize="9" fontWeight="600">
-                            EL PÍPILA / LAS TORRES
-                          </text>
-                          <text x="295" y="280" fill="#3C4043" fontSize="10" fontWeight="700">
-                            EL FLORIDO
-                          </text>
-                        </svg>
+                        Buscar al mover
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setClusterEnabled((c) => !c)}
+                        className={`p-1.5 rounded border ${
+                          clusterEnabled
+                            ? "bg-[#C89D3C] text-[#0F243A] border-[#C89D3C]"
+                            : "bg-white text-slate-700 border-slate-300"
+                        }`}
+                        title="Agrupar / Cluster"
+                        aria-label="Agrupar pines"
+                      >
+                        <Layers className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMapZoom((z) => Math.min(1.35, +(z + 0.12).toFixed(2)))}
+                        className="p-1.5 rounded border border-slate-300 text-slate-700 hover:bg-slate-100"
+                        aria-label="Acercar"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMapZoom((z) => Math.max(0.85, +(z - 0.12).toFixed(2)))}
+                        className="p-1.5 rounded border border-slate-300 text-slate-700 hover:bg-slate-100"
+                        aria-label="Alejar"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCenterMap}
+                        className="p-1.5 rounded border border-slate-300 text-slate-700 hover:bg-slate-100"
+                        aria-label="Centrar en Tijuana"
+                      >
+                        <Crosshair className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
 
-                        {filteredProperties.map((prop) => {
-                          const isSelected = activePinProperty?.id === prop.id;
+                  {/* Lienzo arrastrable */}
+                  <div
+                    onMouseDown={handleMapMouseDown}
+                    onMouseMove={handleMapMouseMove}
+                    onMouseUp={handleMapMouseUp}
+                    onMouseLeave={handleMapMouseUp}
+                    className={`relative h-[430px] w-full bg-white overflow-hidden select-none ${
+                      isDraggingMap ? "cursor-grabbing" : "cursor-grab"
+                    }`}
+                  >
+                    <div
+                      className="w-full h-full transition-transform duration-150 origin-center relative"
+                      style={{
+                        transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${mapZoom})`,
+                      }}
+                    >
+                      <svg
+                        viewBox="0 0 600 440"
+                        className="w-full h-full"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <rect width="600" height="440" fill="#FFFFFF" />
+                        <rect x="0" y="0" width="54" height="440" fill="#E3EFF8" />
+                        <line x1="54" y1="0" x2="54" y2="440" stroke="#9EC2DF" strokeWidth="1.5" />
+                        <rect x="195" y="95" width="76" height="42" rx="6" fill="#E6F3E8" />
+                        <rect x="365" y="215" width="90" height="48" rx="6" fill="#E6F3E8" />
+                        <g fill="#F6F7F9" stroke="#E2E6EC" strokeWidth="1">
+                          <rect x="95" y="65" width="80" height="55" rx="4" />
+                          <rect x="280" y="65" width="95" height="55" rx="4" />
+                          <rect x="395" y="65" width="115" height="55" rx="4" />
+                          <rect x="95" y="150" width="90" height="65" rx="4" />
+                          <rect x="205" y="155" width="110" height="60" rx="4" />
+                          <rect x="335" y="150" width="120" height="52" rx="4" />
+                          <rect x="120" y="245" width="115" height="75" rx="4" />
+                          <rect x="255" y="245" width="95" height="70" rx="4" />
+                          <rect x="370" y="280" width="130" height="70" rx="4" />
+                        </g>
+                        <g stroke="#DCE1E7" fill="none" strokeLinecap="round">
+                          <path d="M54 135 H580" strokeWidth="6" />
+                          <path d="M54 230 H580" strokeWidth="8" />
+                          <path d="M54 335 H580" strokeWidth="5" />
+                          <path d="M185 15 V425" strokeWidth="5" />
+                          <path d="M328 15 V425" strokeWidth="7" />
+                          <path d="M468 15 V425" strokeWidth="6" />
+                        </g>
+                      </svg>
+
+                      {TIJUANA_ZONES.map((z) => (
+                        <div
+                          key={z.nombre}
+                          style={{ left: `${z.x}%`, top: `${z.y}%` }}
+                          className="-translate-x-1/2 -translate-y-1/2 absolute px-2 py-0.5 rounded bg-white/95 border border-slate-200 text-[10px] font-semibold text-slate-600 pointer-events-none"
+                        >
+                          {z.nombre}
+                        </div>
+                      ))}
+
+                      {mapClustersOrPins.map((entry, idx) => {
+                        if (entry.kind === "cluster") {
                           return (
                             <button
-                              key={prop.id}
+                              key={`cluster-${entry.zona}-${idx}`}
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setSelectedPinId(prop.id);
+                                setClusterEnabled(false);
+                                setMapZoom(1.12);
+                                setSelectedPropId(entry.items[0].id);
                               }}
-                              style={{ left: `${prop.coords.x}%`, top: `${prop.coords.y}%` }}
-                              className={`-translate-x-1/2 -translate-y-1/2 absolute px-2.5 py-1 rounded-full text-xs font-bold shadow-md transition transform hover:scale-110 ${
-                                isSelected
-                                  ? 'bg-[#C89D3C] text-[#16324F] ring-4 ring-[#16324F]/25 z-20 scale-110'
-                                  : 'bg-[#16324F] text-[#FCFBF8] z-10'
-                              }`}
+                              style={{ left: `${entry.x}%`, top: `${entry.y}%` }}
+                              className="-translate-x-1/2 -translate-y-1/2 absolute z-20 px-2.5 py-1.5 rounded-full bg-[#16324F] text-[#E6C26B] border-2 border-[#C89D3C] text-xs font-bold shadow"
                             >
-                              {prop.operation === 'Renta'
-                                ? `$${Math.round(prop.price / 1000)}k/m`
-                                : `$${(prop.price / 1000000).toFixed(2)}M`}
+                              {entry.items.length} en {entry.zona}
                             </button>
                           );
-                        })}
+                        }
+                        const p = entry.property;
+                        const isSel = activeProperty?.id === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedPropId(p.id);
+                            }}
+                            style={{ left: `${p.mapX}%`, top: `${p.mapY}%` }}
+                            className={`-translate-x-1/2 -translate-y-full absolute flex flex-col items-center transition ${
+                              isSel ? "z-20 scale-110" : "z-10 hover:scale-105"
+                            }`}
+                          >
+                            <span
+                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold shadow-sm whitespace-nowrap ${
+                                isSel
+                                  ? "bg-[#16324F] text-[#E6C26B] border border-[#C89D3C]"
+                                  : "bg-white text-[#16324F] border border-slate-300"
+                              }`}
+                            >
+                              ${(p.precio / 1000).toFixed(0)}k
+                            </span>
+                            <MapPin
+                              className={`w-6 h-6 -mt-0.5 ${
+                                isSel
+                                  ? "text-[#C89D3C] fill-[#16324F]"
+                                  : "text-[#16324F] fill-[#E6C26B]"
+                              }`}
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Tarjeta flotante inferior del pin activo */}
+                  {activeProperty && (
+                    <div className="p-4 border-t border-slate-200 bg-[#FCFBF8] space-y-2">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-semibold text-[#C89D3C]">
+                            {activeProperty.estatus} • {activeProperty.operacion}
+                          </div>
+                          <div className="text-sm font-bold text-[#16324F] truncate">
+                            {activeProperty.titulo}
+                          </div>
+                          <div className="text-xs text-[#52657A]">
+                            ${formatMoney(activeProperty.precio, activeProperty.moneda)}{" "}
+                            {activeProperty.periodo}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setDetailProperty(activeProperty)}
+                          className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#16324F] text-[#F7F3EB]"
+                        >
+                          Ver Ficha
+                        </button>
                       </div>
 
-                      {activePinProperty && (
-                        <div className="absolute bottom-3 left-3 right-3 bg-white/95 backdrop-blur rounded-xl p-3 border border-slate-200 shadow-lg flex items-center gap-3">
-                          <img
-                            src={activePinProperty.image}
-                            alt={activePinProperty.title}
-                            className="w-16 h-16 rounded-lg object-cover shrink-0"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-bold text-[#16324F] truncate">
-                              {formatMoney(activePinProperty.price, activePinProperty.currency)}
-                            </p>
-                            <p className="text-xs text-slate-700 truncate">
-                              {activePinProperty.title}
-                            </p>
-                            <div className="flex items-center gap-3 mt-1.5">
-                              <button
-                                onClick={() => setSelectedPropertyDetail(activePinProperty)}
-                                className="text-[11px] font-semibold text-[#16324F] underline"
-                              >
-                                Ver ficha
-                              </button>
-                              <a
-                                href={activePinProperty.mapsUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-[11px] font-semibold text-[#9E7621] flex items-center gap-1 hover:underline"
-                              >
-                                Abrir en Google Maps
-                                <ExternalLink className="w-3 h-3" />
-                              </a>
-                            </div>
-                          </div>
+                      {/* El pin exacto de Google Maps NO se publica en listados públicos */}
+                      {!isPublicView && activeProperty.googleMapsPinUrl ? (
+                        <div className="pt-1 flex items-center justify-between text-xs">
+                          <span className="text-[#52657A]">Pin interno para prospectos/equipo:</span>
+                          <a
+                            href={activeProperty.googleMapsPinUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-semibold text-[#16324F] underline flex items-center gap-1"
+                          >
+                            Abrir en Google Maps <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      ) : (
+                        <div className="text-[11px] text-[#52657A] flex items-center gap-1">
+                          <Lock className="w-3 h-3 text-[#C89D3C]" />
+                          Ubicación exacta de Google Maps disponible al contactar o iniciar sesión.
                         </div>
                       )}
                     </div>
-                  </div>
-                </div>
+                  )}
+                </aside>
               )}
             </div>
-          </div>
+          </>
         )}
 
-        {/* VISTA 2: CAPTACIÓN DE PROPIETARIOS */}
-        {activeTab === 'vender' && (
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-            <div className="bg-[#FCFBF8] border border-[#C89D3C]/60 rounded-2xl p-6 sm:p-8 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#9E7621]">
-                Promoción Profesional en Tijuana, B.C.
-              </p>
-              <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#16324F] mt-1">
-                Quiero Vender o Rentar mi Propiedad
-              </h1>
-              <p className="text-sm text-[#16324F]/80 mt-2">
-                Completa los 4 bloques de información. Tu solicitud llegará directamente a nuestro
-                sistema privado de evaluación legal y comercial para dictaminar viabilidad
-                Infonavit, Crediterreno, crédito bancario o contado.
-              </p>
+        {/* ============================================================
+            PESTAÑA 2: QUIERO VENDER / RENTAR
+           ============================================================ */}
+        {activeTab === "vender" && (
+          <section
+            className="max-w-4xl mx-auto rounded-2xl p-6 sm:p-8 border border-[#DFD3BE]"
+            style={{ backgroundColor: PALETTE.cardSurface }}
+          >
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#C89D3C]">
+              Captación de Propietarios • Tijuana, B.C.
+            </span>
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#16324F] mt-1">
+              Quiero Vender / Rentar mi Propiedad
+            </h1>
+            <p className="text-sm text-[#52657A] mt-1 mb-6">
+              Tu solicitud pasa a revisión y aprobación de propietarios dentro del CRM.
+            </p>
 
-              {captureSent ? (
-                <div className="mt-6 p-6 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950">
-                  <div className="flex items-center gap-2 font-bold text-lg">
-                    <CheckCircle2 className="w-6 h-6 text-emerald-700" />
-                    ¡Solicitud recibida en nuestro CRM!
-                  </div>
-                  <p className="text-sm mt-2">
-                    Hemos registrado los datos de tu propiedad en Tijuana. Nuestro equipo revisará
-                    la viabilidad documental y te contactará a la brevedad. Si deseas atención
-                    inmediata, escríbenos por WhatsApp al <strong>664 797 6755</strong>.
-                  </p>
-                  <button
-                    onClick={() => setCaptureSent(false)}
-                    className="mt-4 px-4 py-2 rounded-lg bg-[#16324F] text-white text-xs font-semibold"
-                  >
-                    Registrar otra propiedad
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleCaptureSubmit} className="mt-6 space-y-6">
-                  <div className="p-4 rounded-xl bg-[#F7F3EB]/70 border border-[#EFE6D5]">
-                    <h2 className="font-bold text-sm text-[#16324F] mb-3">
-                      1. Datos del Propietario
-                    </h2>
-                    <div className="grid sm:grid-cols-2 gap-3">
-                      <input
-                        required
-                        placeholder="Nombre completo *"
-                        value={captureForm.ownerName}
-                        onChange={(e) =>
-                          setCaptureForm({ ...captureForm, ownerName: e.target.value })
-                        }
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-sm"
-                      />
-                      <input
-                        required
-                        placeholder="Teléfono / WhatsApp (ej. 664...) *"
-                        value={captureForm.phone}
-                        onChange={(e) => setCaptureForm({ ...captureForm, phone: e.target.value })}
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-sm"
-                      />
-                      <input
-                        type="email"
-                        placeholder="Correo electrónico"
-                        value={captureForm.email}
-                        onChange={(e) => setCaptureForm({ ...captureForm, email: e.target.value })}
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-sm"
-                      />
-                      <select
-                        value={captureForm.capacity}
-                        onChange={(e) =>
-                          setCaptureForm({ ...captureForm, capacity: e.target.value })
-                        }
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-sm"
-                      >
-                        <option>Propietario titular</option>
-                        <option>Copropietario / Sucesión</option>
-                        <option>Apoderado legal</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-[#F7F3EB]/70 border border-[#EFE6D5]">
-                    <h2 className="font-bold text-sm text-[#16324F] mb-3">
-                      2. Tipo de Operación e Inmueble en Tijuana
-                    </h2>
-                    <div className="grid sm:grid-cols-2 gap-3">
-                      <select
-                        value={captureForm.operation}
-                        onChange={(e) =>
-                          setCaptureForm({ ...captureForm, operation: e.target.value })
-                        }
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-sm"
-                      >
-                        <option>Venta</option>
-                        <option>Renta</option>
-                      </select>
-                      <select
-                        value={captureForm.type}
-                        onChange={(e) => setCaptureForm({ ...captureForm, type: e.target.value })}
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-sm"
-                      >
-                        <option>Casa</option>
-                        <option>Terreno</option>
-                        <option>Departamento</option>
-                        <option>Oficina</option>
-                        <option>Local comercial</option>
-                        <option>Bodega</option>
-                      </select>
-                      <input
-                        required
-                        placeholder="Colonia / Fraccionamiento en Tijuana *"
-                        value={captureForm.colony}
-                        onChange={(e) => setCaptureForm({ ...captureForm, colony: e.target.value })}
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-sm"
-                      />
-                      <input
-                        placeholder="Enlace de ubicación en Google Maps (opcional)"
-                        value={captureForm.mapsUrl}
-                        onChange={(e) =>
-                          setCaptureForm({ ...captureForm, mapsUrl: e.target.value })
-                        }
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-[#F7F3EB]/70 border border-[#EFE6D5]">
-                    <h2 className="font-bold text-sm text-[#16324F] mb-3">
-                      3. Superficie y Expectativa Económica
-                    </h2>
-                    <div className="grid sm:grid-cols-2 gap-3">
-                      <input
-                        placeholder="Superficie (ej. 200 m² terreno / 140 m² const.)"
-                        value={captureForm.area}
-                        onChange={(e) => setCaptureForm({ ...captureForm, area: e.target.value })}
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-sm"
-                      />
-                      <input
-                        required
-                        placeholder="Precio estimado (MXN o USD) *"
-                        value={captureForm.expectedPrice}
-                        onChange={(e) =>
-                          setCaptureForm({ ...captureForm, expectedPrice: e.target.value })
-                        }
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-[#F7F3EB]/70 border border-[#EFE6D5]">
-                    <h2 className="font-bold text-sm text-[#16324F] mb-3">
-                      4. Estatus Legal Rápido (Infonavit / Crediterreno)
-                    </h2>
-                    <div className="grid sm:grid-cols-3 gap-3">
-                      <div>
-                        <label className="block text-xs font-medium mb-1">
-                          ¿Escritura inscrita en RPPC?
-                        </label>
-                        <select
-                          value={captureForm.hasDeed}
-                          onChange={(e) =>
-                            setCaptureForm({ ...captureForm, hasDeed: e.target.value })
-                          }
-                          className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-sm"
-                        >
-                          <option>Sí, escritura inscrita en RPPC</option>
-                          <option>En trámite de escrituración</option>
-                          <option>Contrato privado / Posesión</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium mb-1">Gravamen</label>
-                        <select
-                          value={captureForm.lienStatus}
-                          onChange={(e) =>
-                            setCaptureForm({ ...captureForm, lienStatus: e.target.value })
-                          }
-                          className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-sm"
-                        >
-                          <option>Libre de gravamen</option>
-                          <option>Hipoteca Infonavit / Banco vigente</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium mb-1">Predial</label>
-                        <select
-                          value={captureForm.predialPaid}
-                          onChange={(e) =>
-                            setCaptureForm({ ...captureForm, predialPaid: e.target.value })
-                          }
-                          className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-sm"
-                        >
-                          <option>Sí, al corriente</option>
-                          <option>Con adeudo pendiente</option>
-                        </select>
-                      </div>
-                    </div>
-                    <textarea
-                      rows={3}
-                      placeholder="Servicios a pie de lote (agua CESPT, luz CFE, calle pavimentada), distribución o comentarios..."
-                      value={captureForm.notes}
-                      onChange={(e) => setCaptureForm({ ...captureForm, notes: e.target.value })}
-                      className="mt-3 w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-sm"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#16324F] text-[#FCFBF8] font-semibold hover:bg-[#1e4268] transition"
-                  >
-                    Enviar Propiedad a Evaluación
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* VISTA 3: BLOG TIJUANA & VLOG SIN ROSTRO */}
-        {activeTab === 'blog' && (
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <form onSubmit={handleOwnerSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <div className="flex items-center gap-2.5">
-                  <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#16324F]">
-                    Blog Tijuana & Video Reels Educativos
-                  </h1>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#16324F] text-[#E6C26B] text-[11px] font-bold tracking-wider uppercase border border-[#C89D3C]">
-                    PÁGINA EN CONSTRUCCIÓN
-                  </span>
-                </div>
-                <p className="text-sm text-[#16324F]/80 mt-1">
-                  Guías prácticas sobre Infonavit 2026, Crediterreno, plusvalía por colonias en
-                  Tijuana y recorridos narrados.
-                </p>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Nombre del Propietario *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={ownerForm.propietario}
+                  onChange={(e) => setOwnerForm({ ...ownerForm, propietario: e.target.value })}
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2 text-sm"
+                />
               </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Teléfono / WhatsApp *
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={ownerForm.telefono}
+                  onChange={(e) => setOwnerForm({ ...ownerForm, telefono: e.target.value })}
+                  placeholder="664 797 6755"
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Operación
+                </label>
+                <select
+                  value={ownerForm.operacion}
+                  onChange={(e) => setOwnerForm({ ...ownerForm, operacion: e.target.value })}
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2 text-sm"
+                >
+                  <option value="Venta">Venta</option>
+                  <option value="Renta">Renta</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Tipo de Inmueble
+                </label>
+                <select
+                  value={ownerForm.tipo}
+                  onChange={(e) => setOwnerForm({ ...ownerForm, tipo: e.target.value })}
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2 text-sm"
+                >
+                  <option value="Terreno">Terreno</option>
+                  <option value="Casa">Casa</option>
+                  <option value="Residencia">Residencia</option>
+                  <option value="Departamento">Departamento</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Colonia o Zona en Tijuana
+                </label>
+                <input
+                  type="text"
+                  value={ownerForm.colonia}
+                  onChange={(e) => setOwnerForm({ ...ownerForm, colonia: e.target.value })}
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Precio Solicitado (MXN)
+                </label>
+                <input
+                  type="number"
+                  value={ownerForm.precioSolicitado}
+                  onChange={(e) =>
+                    setOwnerForm({ ...ownerForm, precioSolicitado: e.target.value })
+                  }
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Terreno (m²)
+                </label>
+                <input
+                  type="number"
+                  value={ownerForm.terrenoM2}
+                  onChange={(e) => setOwnerForm({ ...ownerForm, terrenoM2: e.target.value })}
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  % Comisión Compartida (Bolsa Inmobiliaria)
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  value={ownerForm.comisionPorcentaje}
+                  onChange={(e) =>
+                    setOwnerForm({ ...ownerForm, comisionPorcentaje: e.target.value })
+                  }
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div className="sm:col-span-2 flex items-center gap-2">
+                <input
+                  id="owner-bolsa"
+                  type="checkbox"
+                  checked={ownerForm.bolsaInmobiliaria}
+                  onChange={(e) =>
+                    setOwnerForm({ ...ownerForm, bolsaInmobiliaria: e.target.checked })
+                  }
+                  className="rounded border-[#C89D3C]"
+                />
+                <label htmlFor="owner-bolsa" className="text-xs font-semibold text-[#16324F]">
+                  Participa en BOLSA INMOBILIARIA
+                </label>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Notas / Documentación
+                </label>
+                <textarea
+                  rows={3}
+                  value={ownerForm.notas}
+                  onChange={(e) => setOwnerForm({ ...ownerForm, notas: e.target.value })}
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div className="sm:col-span-2 flex justify-end">
+                <button
+                  type="submit"
+                  className="px-6 py-3 rounded-xl text-sm font-semibold bg-[#16324F] text-[#F7F3EB] hover:bg-[#0F243A]"
+                >
+                  Enviar Propiedad a Aprobación
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        {/* ============================================================
+            PESTAÑA 3: BLOG TIJUANA
+           ============================================================ */}
+        {activeTab === "blog" && (
+          <section className="space-y-6">
+            <div
+              className="rounded-2xl p-6 border border-[#DFD3BE]"
+              style={{ backgroundColor: PALETTE.sandWarm }}
+            >
+              <span className="text-xs font-bold uppercase tracking-wider text-[#C89D3C]">
+                Contenido Local • Tijuana, B.C.
+              </span>
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#16324F] mt-1">
+                Blog Tijuana y Guiones de Reel sin Rostro
+              </h1>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-5">
-              {BLOG_POSTS.map((post) => (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {blogPosts.map((post) => (
                 <article
                   key={post.id}
-                  className="bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-xl p-5 shadow-sm flex flex-col justify-between"
+                  className="rounded-2xl p-6 border border-[#DFD3BE] space-y-3"
+                  style={{ backgroundColor: PALETTE.cardSurface }}
                 >
-                  <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#9E7621]">
-                      {post.category}
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-[#C89D3C]">{post.categoria}</span>
+                    <span className="px-2 py-0.5 rounded bg-[#EFE6D5] text-[#16324F] font-semibold">
+                      {post.estado}
                     </span>
-                    <h2 className="font-serif font-bold text-lg text-[#16324F] mt-1">
-                      {post.title}
-                    </h2>
-                    <p className="text-xs text-[#16324F]/65 mt-1">{post.readTime}</p>
-                    <p className="text-sm text-[#16324F]/85 mt-3 leading-relaxed">{post.summary}</p>
                   </div>
-
-                  <div className="mt-4 pt-3 border-t border-[#EFE6D5]">
-                    <p className="text-xs italic text-[#16324F]/75 mb-3">
-                      “{post.videoScriptHook}”
-                    </p>
-                    <button
-                      onClick={() => setViviOpen(true)}
-                      className="text-xs font-semibold text-[#16324F] flex items-center gap-1 hover:text-[#9E7621]"
-                    >
-                      Consultar sobre este tema con VIVI
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
+                  <h2 className="font-serif text-xl font-bold text-[#16324F]">{post.titulo}</h2>
+                  <p className="text-xs sm:text-sm text-[#52657A]">{post.resumen}</p>
+                  <div className="p-3.5 rounded-xl bg-[#F7F3EB] border border-[#EFE6D5] text-xs">
+                    <strong>Guion Reel (voz en off):</strong> {post.guionReel}
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(post.id, `${post.titulo}\n\n${post.guionReel}`)}
+                    className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#16324F] text-[#F7F3EB] inline-flex items-center gap-1.5"
+                  >
+                    {copiedKey === post.id ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[#E6C26B]" /> Copiado
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 text-[#E6C26B]" /> Copiar Guion
+                      </>
+                    )}
+                  </button>
                 </article>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
-        {/* VISTA 4: DIRECTORIO DE NOTARÍAS Y PERITOS */}
-        {activeTab === 'directorio' && (
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-[#9E7621]">
-                Red de Apoyo Legal y Valuación • Tijuana, B.C.
-              </p>
-              <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#16324F] mt-1">
+        {/* ============================================================
+            PESTAÑA 4: NOTARÍAS Y PERITOS
+           ============================================================ */}
+        {activeTab === "notarias" && (
+          <section className="space-y-6">
+            <div
+              className="rounded-2xl p-6 border border-[#DFD3BE]"
+              style={{ backgroundColor: PALETTE.sandWarm }}
+            >
+              <span className="text-xs font-bold uppercase tracking-wider text-[#C89D3C]">
+                Respaldo Legal y Valuación • Tijuana, B.C.
+              </span>
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#16324F] mt-1">
                 Notarías y Peritos Valuadores
               </h1>
             </div>
 
-            {/* Notarías */}
-            <section className="bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-2xl p-6 space-y-4">
-              <h2 className="text-lg font-bold text-[#16324F] flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-[#C89D3C]" />
-                Notarías Públicas Registradas
-              </h2>
-              <div className="grid md:grid-cols-2 gap-4">
-                {notaries.map((n) => (
-                  <div
-                    key={n.id}
-                    className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#EFE6D5] text-xs space-y-1"
-                  >
-                    <p className="font-bold text-sm text-[#16324F]">{n.name}</p>
-                    <p>
-                      <strong>Titular:</strong> {n.notary}
-                    </p>
-                    <p>
-                      <strong>Tel:</strong> {n.phone} • <strong>Correo:</strong> {n.email}
-                    </p>
-                    <p>
-                      <strong>Ubicación:</strong> {n.address}
-                    </p>
-                    <p className="text-[#16324F]/80">
-                      <strong>Especialidad:</strong> {n.specialty}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!newNotary.name.trim()) return;
-                  setNotaries((prev) => [
-                    ...prev,
-                    { id: `NOT-0${prev.length + 1}`, ...newNotary }
-                  ]);
-                  setNewNotary({
-                    name: '',
-                    notary: '',
-                    phone: '',
-                    email: '',
-                    address: '',
-                    specialty: ''
-                  });
-                }}
-                className="pt-3 border-t border-[#EFE6D5] grid sm:grid-cols-3 gap-2 text-xs"
-              >
-                <input
-                  placeholder="Nombre de Notaría *"
-                  value={newNotary.name}
-                  onChange={(e) => setNewNotary({ ...newNotary, name: e.target.value })}
-                  className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                />
-                <input
-                  placeholder="Notario Titular"
-                  value={newNotary.notary}
-                  onChange={(e) => setNewNotary({ ...newNotary, notary: e.target.value })}
-                  className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                />
-                <input
-                  placeholder="Teléfono"
-                  value={newNotary.phone}
-                  onChange={(e) => setNewNotary({ ...newNotary, phone: e.target.value })}
-                  className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                />
-                <input
-                  placeholder="Dirección en Tijuana"
-                  value={newNotary.address}
-                  onChange={(e) => setNewNotary({ ...newNotary, address: e.target.value })}
-                  className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                />
-                <input
-                  placeholder="Especialidad / Trámites"
-                  value={newNotary.specialty}
-                  onChange={(e) => setNewNotary({ ...newNotary, specialty: e.target.value })}
-                  className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                />
-                <button
-                  type="submit"
-                  className="rounded-lg bg-[#16324F] text-[#E6C26B] font-semibold px-3 py-2"
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {notaries.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-2xl p-6 border border-[#DFD3BE] space-y-2"
+                  style={{ backgroundColor: PALETTE.cardSurface }}
                 >
-                  + Agregar Notaría
-                </button>
-              </form>
-            </section>
-
-            {/* Peritos */}
-            <section className="bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-2xl p-6 space-y-4">
-              <h2 className="text-lg font-bold text-[#16324F] flex items-center gap-2">
-                <Scale className="w-5 h-5 text-[#C89D3C]" />
-                Peritos Valuadores y Tipos de Avalúo
-              </h2>
-
-              <div className="grid md:grid-cols-2 gap-4">
-                {appraisers.map((p) => (
-                  <div
-                    key={p.id}
-                    className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#EFE6D5] text-xs space-y-1.5"
-                  >
-                    <p className="font-bold text-sm text-[#16324F]">{p.name}</p>
-                    <p>
-                      <strong>Cédula / Padrón:</strong> {p.license}
-                    </p>
-                    <p>
-                      <strong>Tel:</strong> {p.phone} • <strong>Correo:</strong> {p.email}
-                    </p>
-                    {p.colonies?.length > 0 && (
-                      <p>
-                        <strong>Colonias:</strong> {p.colonies.join(', ')}
-                      </p>
-                    )}
-                    <div className="flex flex-wrap gap-1 pt-1">
-                      {(p.appraisalTypes || []).map((t) => (
-                        <span
-                          key={t}
-                          className="px-2 py-0.5 rounded bg-[#16324F] text-[#E6C26B] text-[11px] font-semibold"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
+                  <div className="font-serif text-lg font-bold text-[#16324F]">{item.nombre}</div>
+                  <div className="text-xs font-semibold text-[#C89D3C]">{item.especialidad}</div>
+                  <div className="text-xs text-[#52657A]">{item.contacto}</div>
+                  <div className="text-xs font-semibold text-[#16324F] pt-1">
+                    Tel: {item.telefono}
                   </div>
-                ))}
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!newAppraiser.name.trim()) return;
-                  setAppraisers((prev) => [
-                    ...prev,
-                    {
-                      id: `PER-0${prev.length + 1}`,
-                      name: newAppraiser.name,
-                      license: newAppraiser.license,
-                      phone: newAppraiser.phone,
-                      email: newAppraiser.email,
-                      colonies: newAppraiser.coloniesText
-                        .split(',')
-                        .map((c) => c.trim())
-                        .filter(Boolean),
-                      appraisalTypes: newAppraiser.appraisalTypes
-                    }
-                  ]);
-                  setNewAppraiser({
-                    name: '',
-                    license: '',
-                    phone: '',
-                    email: '',
-                    coloniesText: '',
-                    appraisalTypes: []
-                  });
-                }}
-                className="pt-3 border-t border-[#EFE6D5] space-y-3 text-xs"
-              >
-                <div className="grid sm:grid-cols-3 gap-2">
-                  <input
-                    placeholder="Nombre del Perito *"
-                    value={newAppraiser.name}
-                    onChange={(e) => setNewAppraiser({ ...newAppraiser, name: e.target.value })}
-                    className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                  />
-                  <input
-                    placeholder="Cédula / Registro / Colegio"
-                    value={newAppraiser.license}
-                    onChange={(e) => setNewAppraiser({ ...newAppraiser, license: e.target.value })}
-                    className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                  />
-                  <input
-                    placeholder="Teléfono / WhatsApp"
-                    value={newAppraiser.phone}
-                    onChange={(e) => setNewAppraiser({ ...newAppraiser, phone: e.target.value })}
-                    className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                  />
                 </div>
-                <input
-                  placeholder="Colonias que atiende en Tijuana (separadas por coma)"
-                  value={newAppraiser.coloniesText}
-                  onChange={(e) =>
-                    setNewAppraiser({ ...newAppraiser, coloniesText: e.target.value })
-                  }
-                  className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                />
-                <div className="flex flex-wrap gap-2">
-                  {APPRAISAL_TYPES.map((item) => {
-                    const checked = newAppraiser.appraisalTypes.includes(item.label);
-                    return (
-                      <label
-                        key={item.id}
-                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F7F3EB] border border-[#EFE6D5] cursor-pointer"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() =>
-                            setNewAppraiser((prev) => ({
-                              ...prev,
-                              appraisalTypes: checked
-                                ? prev.appraisalTypes.filter((x) => x !== item.label)
-                                : [...prev.appraisalTypes, item.label]
-                            }))
-                          }
-                        />
-                        {item.label}
-                      </label>
-                    );
-                  })}
-                </div>
-                <button
-                  type="submit"
-                  className="rounded-lg bg-[#16324F] text-[#E6C26B] font-semibold px-4 py-2"
-                >
-                  + Agregar Perito al Directorio
-                </button>
-              </form>
-            </section>
-          </div>
+              ))}
+            </div>
+          </section>
         )}
 
-        {/* VISTA 5: CREAR CUENTA (ASESOR, COLABORADOR, AGENTE PROFESIONAL, PERITO, ETC.) */}
-        {activeTab === 'registro' && (
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
-            <div className="bg-[#FCFBF8] border border-[#C89D3C]/60 rounded-2xl p-6 sm:p-8 shadow-sm">
-              <div className="flex items-center gap-2 text-[#9E7621] text-xs font-bold uppercase tracking-wider">
-                <UserPlus className="w-4 h-4" />
-                VISIÓN Inmobiliaria Tijuana
-              </div>
-              <h1 className="text-2xl font-serif font-bold text-[#16324F] mt-1">
-                CREAR CUENTA
-              </h1>
-              <p className="text-sm text-[#16324F]/80 mt-1">
-                Selecciona tu perfil para registrarte: Asesor de oficina, Colaborador
-                Inmobiliario, Agente Profesional Inmobiliario, Perito, Asesor Infonavit,
-                Tramitador, Comprador o Vendedor.
-              </p>
+        {/* ============================================================
+            PESTAÑA 5: CREAR CUENTA (PARTICIPA EN BOLSA INMOBILIARIA)
+           ============================================================ */}
+        {activeTab === "crear-cuenta" && (
+          <section
+            className="max-w-3xl mx-auto rounded-2xl p-6 sm:p-8 border border-[#DFD3BE]"
+            style={{ backgroundColor: PALETTE.cardSurface }}
+          >
+            <span className="text-xs font-bold uppercase tracking-wider text-[#C89D3C]">
+              RED VISION inmobiliaria • Registro de Cuenta
+            </span>
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#16324F] mt-1 mb-5">
+              CREAR CUENTA
+            </h1>
 
-              {regSent ? (
-                <div className="mt-6 p-5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-sm">
-                  <strong>¡Cuenta enviada!</strong> Tu registro quedó guardado en estado{' '}
-                  <strong>Pendiente de aprobación</strong>. Una vez aprobada por Dirección, recibirás
-                  tu contraseña temporal por WhatsApp o correo.
+            {regError && (
+              <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-300 text-xs text-red-800 font-medium">
+                {regError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateAccount} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Nombre Completo *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={regForm.nombre}
+                  onChange={(e) => setRegForm({ ...regForm, nombre: e.target.value })}
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Nombre de Usuario *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={regForm.usuario}
+                  onChange={(e) => setRegForm({ ...regForm, usuario: e.target.value })}
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Contraseña (mínimo 8 caracteres) *
+                </label>
+                <div className="relative">
+                  <input
+                    type={showRegPassword ? "text" : "password"}
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={regForm.password}
+                    onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
+                    className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] pl-3.5 pr-10 py-2 text-sm"
+                  />
                   <button
                     type="button"
-                    onClick={() => {
-                      setRegSent(false);
-                      setRegForm({
-                        name: '',
-                        phone: '',
-                        email: '',
-                        address: '',
-                        hasExperience: 'No',
-                        experienceDuration: '',
-                        hasCar: 'Sí',
-                        driverLicense: '',
-                        coloniesText: '',
-                        sharedProperties: '',
-                        commissionPct: '',
-                        doorEnabled: false,
-                        license: '',
-                        infonavitCert: '',
-                        otherCerts: '',
-                        appraisalTypes: [],
-                        password: ''
-                      });
-                    }}
-                    className="mt-3 block px-4 py-1.5 rounded-lg bg-[#16324F] text-white text-xs font-semibold"
+                    onClick={() => setShowRegPassword((s) => !s)}
+                    className="absolute right-2.5 top-2 text-[#52657A]"
+                    aria-label="Mostrar u ocultar contraseña"
                   >
-                    Registrar otra cuenta
+                    {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-              ) : (
-                <form onSubmit={handleCreateAccountSubmit} className="mt-5 space-y-4 text-sm">
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[#16324F] mb-1">
-                      Tipo de Cuenta / Perfil *
-                    </label>
-                    <select
-                      value={accountTypeReg}
-                      onChange={(e) => setAccountTypeReg(e.target.value)}
-                      className="w-full rounded-lg border border-[#C89D3C] bg-white px-3 py-2.5 font-semibold"
-                    >
-                      <option value="Asesor">Asesor (Equipo directo en oficina)</option>
-                      <option value="Colaborador Inmobiliario">Colaborador Inmobiliario</option>
-                      <option value="Agente Profesional Inmobiliario">
-                        Agente Profesional Inmobiliario (Compartir Comisión)
-                      </option>
-                      <option value="Perito">Perito Valuador</option>
-                      <option value="Asesor Infonavit">Asesor Infonavit</option>
-                      <option value="Tramitador">Tramitador</option>
-                      <option value="Comprador">Comprador</option>
-                      <option value="Vendedor">Vendedor</option>
-                    </select>
-                  </div>
+              </div>
 
-                  {/* Datos base para Asesor, Colaborador, Agente Profesional y Perito */}
-                  <div className="grid sm:grid-cols-2 gap-3">
-                    <input
-                      required
-                      placeholder="Nombre completo *"
-                      value={regForm.name}
-                      onChange={(e) => setRegForm({ ...regForm, name: e.target.value })}
-                      className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                    />
-                    <input
-                      required
-                      placeholder="Teléfono / WhatsApp *"
-                      value={regForm.phone}
-                      onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
-                      className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                    />
-                    <input
-                      required
-                      type="email"
-                      placeholder="Correo electrónico *"
-                      value={regForm.email}
-                      onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
-                      className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                    />
-                    <input
-                      required
-                      placeholder="Dirección completa *"
-                      value={regForm.address}
-                      onChange={(e) => setRegForm({ ...regForm, address: e.target.value })}
-                      className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                    />
-                  </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Rol
+                </label>
+                <select
+                  value={regForm.rol}
+                  onChange={(e) => setRegForm({ ...regForm, rol: e.target.value })}
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2 text-sm"
+                >
+                  <option value="Asesor">Asesor</option>
+                  <option value="Colaborador">Colaborador</option>
+                  <option value="Agente Profesional">Agente Profesional</option>
+                  <option value="Perito">Perito</option>
+                </select>
+              </div>
 
-                  {/* Experiencia, automóvil y licencia automotriz */}
-                  {[
-                    'Asesor',
-                    'Colaborador Inmobiliario',
-                    'Agente Profesional Inmobiliario',
-                    'Perito'
-                  ].includes(accountTypeReg) && (
-                    <div className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#EFE6D5] space-y-3">
-                      <div className="grid sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-semibold mb-1">
-                            ¿Tiene experiencia en inmobiliarias?
-                          </label>
-                          <select
-                            value={regForm.hasExperience}
-                            onChange={(e) =>
-                              setRegForm({ ...regForm, hasExperience: e.target.value })
-                            }
-                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
-                          >
-                            <option value="No">No</option>
-                            <option value="Sí">Sí</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold mb-1">
-                            ¿Cuánto tiempo de experiencia?
-                          </label>
-                          <input
-                            placeholder="Ej. 3 años / 6 meses"
-                            value={regForm.experienceDuration}
-                            onChange={(e) =>
-                              setRegForm({ ...regForm, experienceDuration: e.target.value })
-                            }
-                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold mb-1">
-                            ¿Cuenta con automóvil propio?
-                          </label>
-                          <select
-                            value={regForm.hasCar}
-                            onChange={(e) => setRegForm({ ...regForm, hasCar: e.target.value })}
-                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
-                          >
-                            <option value="Sí">Sí</option>
-                            <option value="No">No</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold mb-1">
-                            Licencia automotriz
-                          </label>
-                          <input
-                            placeholder="Número o vigencia de licencia de conducir"
-                            value={regForm.driverLicense}
-                            onChange={(e) =>
-                              setRegForm({ ...regForm, driverLicense: e.target.value })
-                            }
-                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Campos adicionales para Colaborador, Agente Profesional y Perito */}
-                  {[
-                    'Colaborador Inmobiliario',
-                    'Agente Profesional Inmobiliario',
-                    'Perito'
-                  ].includes(accountTypeReg) && (
-                    <div className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#EFE6D5] space-y-3">
-                      <div>
-                        <label className="block text-xs font-semibold mb-1">
-                          Colonias que atiende (para ubicar en el mapa interno, separadas por coma)
-                        </label>
-                        <input
-                          placeholder="Ej. Casa Blanca, Las Torres, El Pípila, Zona Río"
-                          value={regForm.coloniesText}
-                          onChange={(e) =>
-                            setRegForm({ ...regForm, coloniesText: e.target.value })
-                          }
-                          className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
-                        />
-                      </div>
-
-                      <div className="grid sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-semibold mb-1">
-                            Propiedades que comparte
-                          </label>
-                          <input
-                            placeholder="IDs, colonias o tipos de propiedades disponibles"
-                            value={regForm.sharedProperties}
-                            onChange={(e) =>
-                              setRegForm({ ...regForm, sharedProperties: e.target.value })
-                            }
-                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold mb-1">
-                            % de comisión ofrecido sobre precio de venta
-                          </label>
-                          <input
-                            placeholder="Ej. 3% o 50/50 sobre comisión"
-                            value={regForm.commissionPct}
-                            onChange={(e) =>
-                              setRegForm({ ...regForm, commissionPct: e.target.value })
-                            }
-                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
-                          />
-                        </div>
-                      </div>
-
-                      <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={regForm.doorEnabled}
-                          onChange={(e) =>
-                            setRegForm({ ...regForm, doorEnabled: e.target.checked })
-                          }
-                        />
-                        Participa en esquema DOOR
-                      </label>
-                    </div>
-                  )}
-
-                  {/* Requisitos obligatorios y certificaciones para Agente Profesional Inmobiliario */}
-                  {accountTypeReg === 'Agente Profesional Inmobiliario' && (
-                    <div className="p-4 rounded-xl bg-amber-50/80 border border-[#C89D3C] space-y-3">
-                      <div>
-                        <label className="block text-xs font-bold text-[#16324F] mb-1">
-                          Número de Licencia Inmobiliaria (Obligatorio para avanzar) *
-                        </label>
-                        <input
-                          required
-                          placeholder="Escribe tu número de licencia inmobiliaria *"
-                          value={regForm.license}
-                          onChange={(e) => setRegForm({ ...regForm, license: e.target.value })}
-                          className="w-full rounded-lg border border-[#C89D3C] bg-white px-3 py-2 text-xs"
-                        />
-                      </div>
-                      <div className="grid sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-semibold mb-1">
-                            Certificación Infonavit
-                          </label>
-                          <input
-                            placeholder="Ej. EC0903.02 / Folio de certificación"
-                            value={regForm.infonavitCert}
-                            onChange={(e) =>
-                              setRegForm({ ...regForm, infonavitCert: e.target.value })
-                            }
-                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold mb-1">
-                            Otras certificaciones
-                          </label>
-                          <input
-                            placeholder="AMPI, CONOCER, diplomados, etc."
-                            value={regForm.otherCerts}
-                            onChange={(e) =>
-                              setRegForm({ ...regForm, otherCerts: e.target.value })
-                            }
-                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Tipos de avalúos para Perito */}
-                  {accountTypeReg === 'Perito' && (
-                    <div className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#C89D3C]/50 space-y-2.5">
-                      <p className="text-xs font-bold text-[#16324F]">
-                        Tipos de avalúos que realiza:
-                      </p>
-                      {APPRAISAL_TYPES.map((appItem) => {
-                        const checked = regForm.appraisalTypes.includes(appItem.label);
-                        return (
-                          <label
-                            key={appItem.id}
-                            className="flex items-start gap-2.5 p-2 rounded-lg bg-white border border-[#EFE6D5] text-xs cursor-pointer"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() =>
-                                setRegForm((prev) => ({
-                                  ...prev,
-                                  appraisalTypes: checked
-                                    ? prev.appraisalTypes.filter((x) => x !== appItem.label)
-                                    : [...prev.appraisalTypes, appItem.label]
-                                }))
-                              }
-                              className="mt-0.5"
-                            />
-                            <span>
-                              <strong>{appItem.label}:</strong> {appItem.desc}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* Contraseña limpia con ojito (sin valor automático) */}
-                  <div>
-                    <label className="block text-xs font-semibold mb-1">
-                      Crea tu contraseña personal (mínimo 8 caracteres) *
-                    </label>
-                    <PasswordField
-                      required
-                      minLength={8}
-                      value={regForm.password}
-                      onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
-                      placeholder="Captura tu contraseña"
-                    />
-                  </div>
-
-                  {regError && <p className="text-xs font-semibold text-rose-700">{regError}</p>}
-
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 rounded-xl bg-[#16324F] text-[#FCFBF8] font-semibold text-sm hover:bg-[#1e4268] transition"
-                  >
-                    Completar Registro de Cuenta
-                  </button>
-                </form>
+              {regForm.rol === "Agente Profesional" && (
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                    Número de Licencia de Agente Profesional Inmobiliario *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={regForm.licenciaNumero}
+                    onChange={(e) => setRegForm({ ...regForm, licenciaNumero: e.target.value })}
+                    placeholder="Ej. LIC-BC-2026-000"
+                    className="w-full rounded-xl bg-[#F7F3EB] border border-[#C89D3C] px-3.5 py-2 text-sm"
+                  />
+                </div>
               )}
-            </div>
-          </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Teléfono / WhatsApp
+                </label>
+                <input
+                  type="tel"
+                  value={regForm.telefono}
+                  onChange={(e) => setRegForm({ ...regForm, telefono: e.target.value })}
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  % Comisión Compartida (sobre valor final de venta)
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  max="100"
+                  value={regForm.comisionCompartidaPct}
+                  onChange={(e) =>
+                    setRegForm({ ...regForm, comisionCompartidaPct: e.target.value })
+                  }
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div className="sm:col-span-2 flex items-center gap-2 p-3 rounded-xl bg-[#F7F3EB] border border-[#EFE6D5]">
+                <input
+                  id="reg-bolsa"
+                  type="checkbox"
+                  checked={regForm.participaBolsaInmobiliaria}
+                  onChange={(e) =>
+                    setRegForm({
+                      ...regForm,
+                      participaBolsaInmobiliaria: e.target.checked,
+                    })
+                  }
+                />
+                <label htmlFor="reg-bolsa" className="text-xs font-bold text-[#16324F]">
+                  PARTICIPA EN BOLSA INMOBILIARIA
+                </label>
+              </div>
+
+              <div className="sm:col-span-2 flex justify-end pt-2">
+                <button
+                  type="submit"
+                  className="px-6 py-3 rounded-xl text-sm font-semibold bg-[#16324F] text-[#F7F3EB] hover:bg-[#0F243A]"
+                >
+                  Crear Cuenta y Entrar al CRM
+                </button>
+              </div>
+            </form>
+          </section>
         )}
 
-        {/* VISTA 6: CRM INTEGRAL */}
-        {activeTab === 'crm' && currentUser && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-            <div className="bg-[#16324F] text-[#FCFBF8] rounded-2xl p-5 mb-6 flex flex-wrap items-center justify-between gap-4 border border-[#C89D3C]">
+        {/* ============================================================
+            PESTAÑA 6: CRM (INVENTARIO / BOLSA, EDITAR, PERMISOS, MUO, LEADS, CAPTACIONES, SOFI, CONTRATOS, EQUIPO)
+           ============================================================ */}
+        {activeTab === "crm" && session?.isAuthenticated && (
+          <section className="space-y-6">
+            <div
+              className="rounded-2xl p-5 sm:p-6 border border-[#DFD3BE] flex flex-col md:flex-row md:items-center justify-between gap-4"
+              style={{ backgroundColor: PALETTE.sandWarm }}
+            >
               <div>
-                <p className="text-xs uppercase tracking-widest text-[#E6C26B]">
-                  Panel Operativo CRM • Control de Acceso RBAC
-                </p>
-                <h1 className="text-xl sm:text-2xl font-serif font-bold mt-0.5">
-                  Bienvenida, {currentUser.name} ({currentUser.accountType})
+                <div className="text-xs font-bold uppercase tracking-wider text-[#C89D3C]">
+                  CRM Inmobiliario • Rol Activo: {effectiveRole}
+                </div>
+                <h1 className="font-serif text-2xl font-bold text-[#16324F] mt-0.5">
+                  {realUser?.nombre} — {realUser?.folio}
                 </h1>
               </div>
 
-              <div className="flex flex-wrap gap-2 text-xs">
+              <div className="flex flex-wrap gap-1.5">
                 {[
-                  { id: 'inventario', label: 'Inventario & Proceso Venta' },
-                  { id: 'precalificador', label: 'Pre-Calificador MUO 2026' },
-                  { id: 'leads', label: `Leads Omnicanal (${visibleCrmLeads.length})` },
-                  ...(currentUser.accountType === 'Directora'
-                    ? [{ id: 'captaciones', label: `Captaciones Web (${captures.length})` }]
-                    : []),
-                  { id: 'sofi', label: 'SOFI (IA Marketing & SEO)' },
-                  { id: 'contratos', label: 'Contratos & Vista Previa Editable' },
-                  ...(currentUser.accountType === 'Directora'
-                    ? [{ id: 'equipo', label: 'Equipo & Seguridad' }]
-                    : [])
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setCrmTab(tab.id)}
-                    className={`px-3 py-2 rounded-lg font-semibold transition ${
-                      crmTab === tab.id
-                        ? 'bg-[#C89D3C] text-[#16324F]'
-                        : 'bg-white/10 text-[#FCFBF8] hover:bg-white/20'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
+                  { id: "inventario", label: "Inventario / Bolsa", icon: Building2 },
+                  { id: "muo", label: "Pre-Calificador MUO 2026", icon: Calculator },
+                  { id: "leads", label: "Leads", icon: Users },
+                  { id: "captaciones", label: "Captaciones", icon: ClipboardCheck },
+                  { id: "sofi", label: "SOFI IA", icon: Sparkles },
+                  { id: "contratos", label: "Contratos", icon: FileText },
+                  { id: "equipo", label: "Equipo", icon: ShieldCheck },
+                ].map((t) => {
+                  const IconC = t.icon;
+                  const active = crmTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setCrmTab(t.id)}
+                      className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border ${
+                        active
+                          ? "bg-[#16324F] text-[#F7F3EB] border-[#16324F]"
+                          : "bg-[#FCFBF8] text-[#16324F] border-[#DFD3BE]"
+                      }`}
+                    >
+                      <IconC className="w-3.5 h-3.5 text-[#C89D3C]" />
+                      {t.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* SUBMÓDULO CRM 1: INVENTARIO + ALTA COMPLETA + PROCESO VENTA + VISIBILIDAD */}
-            {crmTab === 'inventario' && (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-bold text-[#16324F]">
-                      Inventario, Estatus de Venta / INFONAVIT y Visibilidad por Rol
+            {/* 6A. INVENTARIO / BOLSA INMOBILIARIA + ALTA / EDICIÓN COMPLETA */}
+            {crmTab === "inventario" && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Formulario Crear / Editar Propiedad */}
+                <div
+                  className="lg:col-span-6 rounded-2xl p-6 border border-[#DFD3BE] space-y-4"
+                  style={{ backgroundColor: PALETTE.cardSurface }}
+                >
+                  <div className="flex items-center justify-between gap-2 border-b border-[#EFE6D5] pb-3">
+                    <h2 className="font-serif text-xl font-bold text-[#16324F]">
+                      {editingPropId
+                        ? `Editar Propiedad (${editingPropId})`
+                        : "Nueva Propiedad en Inventario / Bolsa"}
                     </h2>
-                    <p className="text-xs text-[#16324F]/75">
-                      {currentUser.accountType === 'Directora'
-                        ? 'Vista global: agrega propiedades, dicta estatus del proceso de venta y define qué ve Público, Asesor o solo Directora.'
-                        : 'Mostrando propiedades de tu cartera según permisos asignados.'}
-                    </p>
+                    {editingPropId && (
+                      <button
+                        type="button"
+                        onClick={startNewProperty}
+                        className="text-xs font-semibold text-[#C89D3C] underline"
+                      >
+                        Cancelar edición
+                      </button>
+                    )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPropForm((v) => !v)}
-                    className="px-4 py-2 rounded-xl bg-[#16324F] text-[#E6C26B] text-xs font-bold flex items-center gap-1.5 hover:bg-[#1e4268]"
-                  >
-                    <Plus className="w-4 h-4" />
-                    {showNewPropForm ? 'Cerrar formulario' : 'Agregar Nueva Propiedad'}
-                  </button>
-                </div>
-
-                {showNewPropForm && (
-                  <form
-                    onSubmit={handleCreateProperty}
-                    className="bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl p-6 space-y-4 text-xs shadow-sm"
-                  >
-                    <h3 className="font-bold text-base text-[#16324F]">
-                      Alta Completa de Propiedad / Terreno en Tijuana
-                    </h3>
-
-                    <div className="grid sm:grid-cols-3 gap-3">
+                  <form onSubmit={handleSaveProperty} className="space-y-3 text-sm">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                        Título de la Propiedad *
+                      </label>
                       <input
+                        type="text"
                         required
-                        placeholder="Título de la propiedad *"
-                        value={newPropForm.title}
-                        onChange={(e) => setNewPropForm({ ...newPropForm, title: e.target.value })}
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                      />
-                      <select
-                        value={newPropForm.operation}
-                        onChange={(e) =>
-                          setNewPropForm({ ...newPropForm, operation: e.target.value })
-                        }
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                      >
-                        <option>Venta</option>
-                        <option>Renta</option>
-                      </select>
-                      <select
-                        value={newPropForm.type}
-                        onChange={(e) => setNewPropForm({ ...newPropForm, type: e.target.value })}
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                      >
-                        <option>Terreno</option>
-                        <option>Casa</option>
-                        <option>Departamento</option>
-                        <option>Oficina</option>
-                        <option>Local comercial</option>
-                      </select>
-                      <input
-                        required
-                        placeholder="Colonia / Fraccionamiento *"
-                        value={newPropForm.colony}
-                        onChange={(e) => setNewPropForm({ ...newPropForm, colony: e.target.value })}
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                      />
-                      <input
-                        placeholder="Dirección completa"
-                        value={newPropForm.address}
-                        onChange={(e) => setNewPropForm({ ...newPropForm, address: e.target.value })}
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                      />
-                      <input
-                        type="number"
-                        required
-                        placeholder="Precio (MXN) *"
-                        value={newPropForm.price}
-                        onChange={(e) => setNewPropForm({ ...newPropForm, price: e.target.value })}
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                        disabled={!canEditInCurrentView}
+                        value={propForm.titulo}
+                        onChange={(e) => setPropForm({ ...propForm, titulo: e.target.value })}
+                        className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2"
                       />
                     </div>
 
-                    <div className="grid sm:grid-cols-3 gap-3">
-                      <input
-                        placeholder="Clave catastral"
-                        value={newPropForm.cadastralKey}
-                        onChange={(e) =>
-                          setNewPropForm({ ...newPropForm, cadastralKey: e.target.value })
-                        }
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                      />
-                      <input
-                        placeholder="Folio real"
-                        value={newPropForm.realFolio}
-                        onChange={(e) =>
-                          setNewPropForm({ ...newPropForm, realFolio: e.target.value })
-                        }
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                      />
-                      <input
-                        placeholder="Partida"
-                        value={newPropForm.partida}
-                        onChange={(e) =>
-                          setNewPropForm({ ...newPropForm, partida: e.target.value })
-                        }
-                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                      />
-                    </div>
-
-                    <input
-                      placeholder="Medidas y colindancias (Norte, Sur, Oriente, Poniente, superficie m²)"
-                      value={newPropForm.boundaries}
-                      onChange={(e) =>
-                        setNewPropForm({ ...newPropForm, boundaries: e.target.value })
-                      }
-                      className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
-                    />
-
-                    <div className="grid sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="block font-semibold mb-1">
-                          Estatus del proceso de venta
+                        <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                          Operación
                         </label>
                         <select
-                          value={newPropForm.processStage}
-                          onChange={(e) =>
-                            setNewPropForm({ ...newPropForm, processStage: e.target.value })
-                          }
-                          className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                          disabled={!canEditInCurrentView}
+                          value={propForm.operacion}
+                          onChange={(e) => setPropForm({ ...propForm, operacion: e.target.value })}
+                          className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2"
                         >
-                          {SALE_PROCESS_STAGES.map((st) => (
-                            <option key={st}>{st}</option>
+                          <option value="Venta">Venta</option>
+                          <option value="Renta">Renta</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                          Tipo
+                        </label>
+                        <select
+                          disabled={!canEditInCurrentView}
+                          value={propForm.tipo}
+                          onChange={(e) => setPropForm({ ...propForm, tipo: e.target.value })}
+                          className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2"
+                        >
+                          <option value="Casa">Casa</option>
+                          <option value="Residencia">Residencia</option>
+                          <option value="Terreno">Terreno</option>
+                          <option value="Departamento">Departamento</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                          Estatus
+                        </label>
+                        <select
+                          disabled={!canEditInCurrentView}
+                          value={propForm.estatus}
+                          onChange={(e) => setPropForm({ ...propForm, estatus: e.target.value })}
+                          className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2"
+                        >
+                          {RENTAL_STATUSES.map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
                           ))}
                         </select>
                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block font-semibold mb-1">
-                          Etapa del proceso INFONAVIT (si aplica)
+                        <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                          Colonia / Zona Tijuana *
                         </label>
                         <input
-                          placeholder="Ej. Avalúo, Visto bueno, Dictamen técnico, Firma notaría"
-                          value={newPropForm.infonavitStage}
-                          onChange={(e) =>
-                            setNewPropForm({ ...newPropForm, infonavitStage: e.target.value })
-                          }
-                          className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                          type="text"
+                          required
+                          disabled={!canEditInCurrentView}
+                          value={propForm.colonia}
+                          onChange={(e) => setPropForm({ ...propForm, colonia: e.target.value })}
+                          className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                          Precio (MXN)
+                        </label>
+                        <input
+                          type="number"
+                          disabled={!canEditInCurrentView}
+                          value={propForm.precio}
+                          onChange={(e) => setPropForm({ ...propForm, precio: e.target.value })}
+                          className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2"
                         />
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-3">
-                      {[
-                        ['apartado', 'Apartado'],
-                        ['contratoPromesa', 'Contrato de Promesa'],
-                        ['avaluo', 'Avalúo'],
-                        ['certificadoHipotecario', 'Certificado Hipotecario'],
-                        ['certificadoFiscal', 'Certificado Fiscal'],
-                        ['certificadoCespt', 'Certificado CESPT'],
-                        ['predialCorriente', 'Predial al Corriente'],
-                        ['luzCorriente', 'Luz al Corriente'],
-                        ['infonavitActivo', 'Trámite INFONAVIT']
-                      ].map(([key, lbl]) => (
-                        <label key={key} className="flex items-center gap-1.5 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(newPropForm.processFlags[key])}
-                            onChange={() =>
-                              setNewPropForm((prev) => ({
-                                ...prev,
-                                processFlags: {
-                                  ...prev.processFlags,
-                                  [key]: !prev.processFlags[key]
-                                }
-                              }))
-                            }
-                          />
-                          {lbl}
+                    <div className="grid grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                          Terreno m²
                         </label>
+                        <input
+                          type="number"
+                          disabled={!canEditInCurrentView}
+                          value={propForm.terrenoM2}
+                          onChange={(e) => setPropForm({ ...propForm, terrenoM2: e.target.value })}
+                          className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                          Const. m²
+                        </label>
+                        <input
+                          type="number"
+                          disabled={!canEditInCurrentView}
+                          value={propForm.construccionM2}
+                          onChange={(e) =>
+                            setPropForm({ ...propForm, construccionM2: e.target.value })
+                          }
+                          className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                          % Comisión Venta
+                        </label>
+                        <input
+                          type="number"
+                          step="0.5"
+                          disabled={!canEditInCurrentView}
+                          value={propForm.comisionPorcentaje}
+                          onChange={(e) =>
+                            setPropForm({
+                              ...propForm,
+                              comisionPorcentaje: e.target.value,
+                            })
+                          }
+                          className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Marcar como Bolsa Inmobiliaria */}
+                    <div className="p-3 rounded-xl bg-[#F7F3EB] border border-[#C89D3C]/40 flex items-center justify-between gap-2">
+                      <label className="flex items-center gap-2 text-xs font-bold text-[#16324F] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          disabled={!canEditInCurrentView}
+                          checked={propForm.bolsaInmobiliaria}
+                          onChange={(e) =>
+                            setPropForm({
+                              ...propForm,
+                              bolsaInmobiliaria: e.target.checked,
+                            })
+                          }
+                        />
+                        Marcar como Bolsa Inmobiliaria
+                      </label>
+                      <span className="text-[11px] text-[#52657A]">
+                        {propForm.bolsaInmobiliaria
+                          ? "Comisión compartida"
+                          : "Gestión individual"}
+                      </span>
+                    </div>
+
+                    {/* Datos privados y visibilidad por campo */}
+                    <div className="p-3.5 rounded-xl bg-[#F7F3EB] border border-[#EFE6D5] space-y-2.5">
+                      <div className="text-xs font-bold text-[#16324F]">
+                        Expediente, Reglas de Visibilidad y Pin Google Maps (Privado)
+                      </div>
+
+                      {[
+                        { key: "direccionExacta", label: "Dirección Exacta" },
+                        { key: "claveCatastral", label: "Clave Catastral" },
+                        { key: "folioReal", label: "Folio Real" },
+                        { key: "partida", label: "Partida" },
+                        { key: "colindancias", label: "Colindancias" },
+                        { key: "etapaInfonavit", label: "Etapa / INFONAVIT" },
+                      ].map((field) => (
+                        <div
+                          key={field.key}
+                          className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                        >
+                          <input
+                            type="text"
+                            disabled={!canEditInCurrentView}
+                            placeholder={field.label}
+                            value={propForm[field.key]}
+                            onChange={(e) =>
+                              setPropForm({ ...propForm, [field.key]: e.target.value })
+                            }
+                            className="sm:col-span-8 rounded-lg bg-[#FCFBF8] border border-[#DFD3BE] px-2.5 py-1.5 text-xs"
+                          />
+                          <select
+                            disabled={effectiveRole !== "Directora"}
+                            value={propForm.visibilidad[field.key]}
+                            onChange={(e) =>
+                              setPropForm({
+                                ...propForm,
+                                visibilidad: {
+                                  ...propForm.visibilidad,
+                                  [field.key]: e.target.value,
+                                },
+                              })
+                            }
+                            className="sm:col-span-4 rounded-lg bg-[#FCFBF8] border border-[#DFD3BE] px-2 py-1.5 text-[11px] font-semibold"
+                          >
+                            <option value="Público">Público</option>
+                            <option value="Asesor">Asesor</option>
+                            <option value="Solo Directora">Solo Directora</option>
+                          </select>
+                        </div>
                       ))}
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#52657A] mb-1">
+                          Enlace Google Maps (no público en catálogo general)
+                        </label>
+                        <input
+                          type="url"
+                          disabled={!canEditInCurrentView}
+                          value={propForm.googleMapsPinUrl}
+                          onChange={(e) =>
+                            setPropForm({ ...propForm, googleMapsPinUrl: e.target.value })
+                          }
+                          className="w-full rounded-lg bg-[#FCFBF8] border border-[#DFD3BE] px-2.5 py-1.5 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Carga de imágenes (archivo o URL) y enlaces de video publicados */}
+                    <div className="p-3.5 rounded-xl bg-[#F7F3EB] border border-[#EFE6D5] space-y-2.5">
+                      <div className="text-xs font-bold text-[#16324F]">
+                        Imágenes y Enlaces de Video (Facebook / Instagram / Reels)
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="px-3 py-1.5 rounded-lg bg-[#16324F] text-[#F7F3EB] text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5">
+                          <Upload className="w-3.5 h-3.5 text-[#E6C26B]" />
+                          Subir Fotos
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            disabled={!canEditInCurrentView}
+                            onChange={handleImageFileUpload}
+                            className="hidden"
+                          />
+                        </label>
+                        <input
+                          type="url"
+                          disabled={!canEditInCurrentView}
+                          placeholder="O pegar URL de imagen..."
+                          value={propForm.imagenUrl}
+                          onChange={(e) => setPropForm({ ...propForm, imagenUrl: e.target.value })}
+                          className="flex-1 min-w-[160px] rounded-lg bg-[#FCFBF8] border border-[#DFD3BE] px-2.5 py-1.5 text-xs"
+                        />
+                        <button
+                          type="button"
+                          disabled={!canEditInCurrentView}
+                          onClick={handleAddImageUrl}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#EFE6D5] text-[#16324F] text-xs font-semibold border border-[#C89D3C]/50"
+                        >
+                          Agregar URL
+                        </button>
+                      </div>
+
+                      {propForm.imagenes.length > 0 && (
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {propForm.imagenes.map((img, i) => (
+                            <div key={`${i}-${img.slice(0, 12)}`} className="relative w-16 h-12 rounded overflow-hidden border border-[#C89D3C]">
+                              <img src={img} alt="Vista previa" className="w-full h-full object-cover" />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPropForm((prev) => ({
+                                    ...prev,
+                                    imagenes: prev.imagenes.filter((_, idx) => idx !== i),
+                                  }))
+                                }
+                                className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-[#0F243A] text-white flex items-center justify-center text-[10px]"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <select
+                          disabled={!canEditInCurrentView}
+                          value={propForm.videoCanal}
+                          onChange={(e) => setPropForm({ ...propForm, videoCanal: e.target.value })}
+                          className="rounded-lg bg-[#FCFBF8] border border-[#DFD3BE] px-2 py-1.5 text-xs"
+                        >
+                          <option value="Facebook Reel">Facebook Reel</option>
+                          <option value="Instagram Reel">Instagram Reel</option>
+                          <option value="Video Publicado">Video Publicado</option>
+                        </select>
+                        <input
+                          type="url"
+                          disabled={!canEditInCurrentView}
+                          placeholder="Enlace de video/reel publicado..."
+                          value={propForm.videoUrl}
+                          onChange={(e) => setPropForm({ ...propForm, videoUrl: e.target.value })}
+                          className="flex-1 min-w-[160px] rounded-lg bg-[#FCFBF8] border border-[#DFD3BE] px-2.5 py-1.5 text-xs"
+                        />
+                        <button
+                          type="button"
+                          disabled={!canEditInCurrentView}
+                          onClick={handleAddVideoLink}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#EFE6D5] text-[#16324F] text-xs font-semibold border border-[#C89D3C]/50"
+                        >
+                          Añadir Video
+                        </button>
+                      </div>
+
+                      {propForm.videoLinks.length > 0 && (
+                        <div className="space-y-1 text-xs">
+                          {propForm.videoLinks.map((v, idx) => (
+                            <div
+                              key={`${v.url}-${idx}`}
+                              className="flex items-center justify-between bg-[#FCFBF8] px-2.5 py-1 rounded border border-[#EFE6D5]"
+                            >
+                              <span className="truncate">
+                                <strong>{v.canal}:</strong> {v.url}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPropForm((prev) => ({
+                                    ...prev,
+                                    videoLinks: prev.videoLinks.filter((_, i) => i !== idx),
+                                  }))
+                                }
+                                className="text-red-700 text-[11px] font-semibold ml-2"
+                              >
+                                Quitar
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
 
                     <button
                       type="submit"
-                      className="px-5 py-2.5 rounded-xl bg-[#16324F] text-[#E6C26B] font-bold"
+                      disabled={!canEditInCurrentView}
+                      className="w-full py-2.5 rounded-xl text-sm font-semibold bg-[#16324F] text-[#F7F3EB] hover:bg-[#0F243A] disabled:opacity-50"
                     >
-                      Guardar Propiedad en Inventario
+                      {editingPropId ? "Guardar Cambios de Propiedad" : "Guardar Propiedad"}
                     </button>
                   </form>
-                )}
+                </div>
 
-                {visibleCrmProperties.map((prop) => {
-                  const check = evaluatePropertyChecklist(prop);
-                  const checklistLabels =
-                    prop.checklistType === 'Terreno'
-                      ? {
-                          escrituraPrivadaRPPC:
-                            'Escritura pública individual privada inscrita en RPPC Baja California',
-                          libreGravamen: 'Certificado libre de gravamen vigente',
-                          predialAlCorriente: 'Boleta predial pagada al año en curso',
-                          usoSueloHabitacional:
-                            'Uso de suelo habitacional o mixto habitacional autorizado',
-                          poligonoUrbanoInfonavit:
-                            'Ubicado dentro de polígono urbano consolidado Infonavit (cerca de salud/escuelas/transporte)',
-                          serviciosPieLote:
-                            'Servicios básicos a pie de lote (agua CESPT, drenaje, luz CFE y acceso trazado)',
-                          fueraZonaRiesgo:
-                            'Dictamen seguro fuera de zona de riesgo (sin arroyos, laderas inestables ni ductos)'
-                        }
-                      : {
-                          escrituraInscritaRPPC:
-                            'Escritura pública inscrita en RPPC Baja California',
-                          libreGravamenOCartaSaldo:
-                            'Libre de gravamen o carta saldo condicionada vigente',
-                          predialAguaLuzAlDia:
-                            'Predial, agua (CESPT) y luz (CFE) al corriente sin adeudos',
-                          usoSueloHabitacional: 'Uso de suelo 100 % habitacional',
-                          vidaUtil30Anos:
-                            'Dictamen estructural con vida útil remanente mínima de 30 años',
-                          habitabilidadYEcotecnologias:
-                            'Condiciones de habitabilidad y ecotecnologías completas'
-                        };
-
-                  const vis = prop.visibility || {
-                    publicFields: [],
-                    advisorFields: [],
-                    directorOnlyFields: []
-                  };
-
-                  return (
-                    <div
-                      key={prop.id}
-                      className="bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-xl p-5 shadow-sm space-y-4"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#EFE6D5]">
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-bold px-2 py-0.5 rounded bg-[#EFE6D5]">
-                              {prop.id} • {prop.checklistType}
-                            </span>
-                            <span
-                              className={`text-xs font-bold px-2.5 py-0.5 rounded ${
-                                check.isReady
-                                  ? 'bg-emerald-700 text-white'
-                                  : 'bg-amber-600 text-white'
-                              }`}
-                            >
-                              {check.label} ({check.passed}/{check.total} • {check.percentage}%)
-                            </span>
-                            <span className="text-xs text-[#16324F]/70">
-                              Asesor: {prop.advisorName}
-                            </span>
-                          </div>
-                          <h3 className="font-bold text-base text-[#16324F] mt-1">{prop.title}</h3>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          <select
-                            value={prop.processStage || 'Disponible / Promoción'}
-                            onChange={(e) =>
-                              setProperties((prev) =>
-                                prev.map((item) =>
-                                  item.id === prop.id
-                                    ? { ...item, processStage: e.target.value }
-                                    : item
-                                )
-                              )
-                            }
-                            className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5 text-xs font-semibold"
-                          >
-                            {SALE_PROCESS_STAGES.map((st) => (
-                              <option key={st}>{st}</option>
-                            ))}
-                          </select>
-
-                          <select
-                            disabled={!currentUser.permissions.changeCriticalStatus}
-                            value={prop.status}
-                            onChange={(e) =>
-                              setProperties((prev) =>
-                                prev.map((item) =>
-                                  item.id === prop.id ? { ...item, status: e.target.value } : item
-                                )
-                              )
-                            }
-                            className="rounded-lg border border-[#C89D3C] bg-white px-2.5 py-1.5 text-xs font-semibold"
-                          >
-                            <option value="DISPONIBLE">DISPONIBLE</option>
-                            <option value="APARTADA">APARTADA</option>
-                            <option value="EN PROCESO DE VENTA">EN PROCESO DE VENTA</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      {/* Datos registrales, proceso de venta e INFONAVIT */}
-                      <div className="grid sm:grid-cols-4 gap-2 text-xs">
-                        <div>
-                          <label className="block font-semibold mb-0.5">Clave Catastral</label>
-                          <input
-                            value={prop.cadastralKey || ''}
-                            onChange={(e) =>
-                              setProperties((prev) =>
-                                prev.map((item) =>
-                                  item.id === prop.id
-                                    ? { ...item, cadastralKey: e.target.value }
-                                    : item
-                                )
-                              )
-                            }
-                            className="w-full rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                          />
-                        </div>
-                        <div>
-                          <label className="block font-semibold mb-0.5">Folio Real</label>
-                          <input
-                            value={prop.realFolio || ''}
-                            onChange={(e) =>
-                              setProperties((prev) =>
-                                prev.map((item) =>
-                                  item.id === prop.id
-                                    ? { ...item, realFolio: e.target.value }
-                                    : item
-                                )
-                              )
-                            }
-                            className="w-full rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                          />
-                        </div>
-                        <div>
-                          <label className="block font-semibold mb-0.5">Partida</label>
-                          <input
-                            value={prop.partida || ''}
-                            onChange={(e) =>
-                              setProperties((prev) =>
-                                prev.map((item) =>
-                                  item.id === prop.id
-                                    ? { ...item, partida: e.target.value }
-                                    : item
-                                )
-                              )
-                            }
-                            className="w-full rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                          />
-                        </div>
-                        <div>
-                          <label className="block font-semibold mb-0.5">Avance INFONAVIT</label>
-                          <input
-                            value={prop.infonavitStage || ''}
-                            onChange={(e) =>
-                              setProperties((prev) =>
-                                prev.map((item) =>
-                                  item.id === prop.id
-                                    ? { ...item, infonavitStage: e.target.value }
-                                    : item
-                                )
-                              )
-                            }
-                            className="w-full rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="text-xs">
-                        <label className="block font-semibold mb-0.5">Medidas y Colindancias</label>
-                        <input
-                          value={prop.boundaries || ''}
-                          onChange={(e) =>
-                            setProperties((prev) =>
-                              prev.map((item) =>
-                                item.id === prop.id
-                                  ? { ...item, boundaries: e.target.value }
-                                  : item
-                              )
-                            )
-                          }
-                          className="w-full rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                        />
-                      </div>
-
-                      {/* Estatus puntuales del proceso de venta */}
-                      <div className="flex flex-wrap gap-2 text-xs">
-                        {[
-                          ['apartado', 'Apartado'],
-                          ['contratoPromesa', 'Contrato de Promesa'],
-                          ['avaluo', 'Avalúo'],
-                          ['certificadoHipotecario', 'Cert. Hipotecario'],
-                          ['certificadoFiscal', 'Cert. Fiscal'],
-                          ['certificadoCespt', 'Cert. CESPT'],
-                          ['predialCorriente', 'Predial al Corriente'],
-                          ['luzCorriente', 'Luz al Corriente'],
-                          ['infonavitActivo', 'Proceso INFONAVIT']
-                        ].map(([fk, fl]) => (
-                          <label
-                            key={fk}
-                            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F7F3EB] border border-[#EFE6D5] cursor-pointer"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={Boolean((prop.processFlags || {})[fk])}
-                              onChange={() => toggleProcessFlag(prop.id, fk)}
-                            />
-                            {fl}
-                          </label>
-                        ))}
-                      </div>
-
-                      {/* Selector de visibilidad por rol para Directora */}
-                      {currentUser.accountType === 'Directora' && (
-                        <div className="p-3 rounded-xl bg-[#F7F3EB] border border-[#C89D3C]/40 text-xs">
-                          <p className="font-bold text-[#16324F] mb-2 flex items-center gap-1.5">
-                            <Layers className="w-3.5 h-3.5 text-[#C89D3C]" />
-                            Visibilidad de datos sensibles (Público / Asesor / Solo Directora):
-                          </p>
-                          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                            {[
-                              ['address', 'Dirección exacta'],
-                              ['cadastralKey', 'Clave catastral'],
-                              ['realFolio', 'Folio real'],
-                              ['partida', 'Partida'],
-                              ['boundaries', 'Medidas y colindancias'],
-                              ['processStage', 'Estatus proceso / INFONAVIT']
-                            ].map(([fieldKey, fieldTitle]) => {
-                              const currentAud = vis.publicFields.includes(fieldKey)
-                                ? 'public'
-                                : vis.advisorFields.includes(fieldKey)
-                                ? 'advisor'
-                                : 'director';
-                              return (
-                                <div
-                                  key={fieldKey}
-                                  className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-[#EFE6D5]"
-                                >
-                                  <span className="truncate">{fieldTitle}</span>
-                                  <select
-                                    value={currentAud}
-                                    onChange={(e) =>
-                                      toggleFieldVisibility(prop.id, fieldKey, e.target.value)
-                                    }
-                                    className="rounded border border-[#C89D3C]/50 px-1.5 py-0.5 text-[11px] font-semibold"
-                                  >
-                                    <option value="public">Público</option>
-                                    <option value="advisor">Asesor</option>
-                                    <option value="director">Solo Directora</option>
-                                  </select>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Checklist documental */}
-                      <div className="grid sm:grid-cols-2 gap-2">
-                        {Object.entries(checklistLabels).map(([key, labelText]) => {
-                          const checked = Boolean(prop.checklist[key]);
-                          return (
-                            <label
-                              key={key}
-                              className={`flex items-start gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition ${
-                                checked
-                                  ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
-                                  : 'bg-[#F7F3EB]/60 border-[#EFE6D5] text-[#16324F]/85'
-                              }`}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={() => toggleChecklistItem(prop.id, key)}
-                                className="mt-0.5 rounded text-[#16324F]"
-                              />
-                              <span>{labelText}</span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* SUBMÓDULO CRM 2: PRE-CALIFICADOR COMPRADORES MUO INFONAVIT 2026 */}
-            {crmTab === 'precalificador' && (
-              <div className="grid lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-7 bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-xl p-6 shadow-sm">
-                  <h2 className="text-lg font-bold text-[#16324F] flex items-center gap-2">
-                    <Calculator className="w-5 h-5 text-[#C89D3C]" />
-                    Pre-Calificador de Compradores (Reglas MUO / Infonavit 2026)
+                {/* Lista de Propiedades en Inventario / Bolsa */}
+                <div
+                  className="lg:col-span-6 rounded-2xl p-6 border border-[#DFD3BE] space-y-3"
+                  style={{ backgroundColor: PALETTE.cardSurface }}
+                >
+                  <h2 className="font-serif text-xl font-bold text-[#16324F]">
+                    Inventario Registrado ({properties.length})
                   </h2>
-                  <p className="text-xs text-[#16324F]/75 mt-1">
-                    Evalúa continuidad laboral, edad + plazo (tope 70 hombres / 75 mujeres),
-                    Subcuenta de Vivienda, endeudamiento y modalidad (incluyendo Crediterreno y
-                    Unamos Créditos).
-                  </p>
 
-                  <div className="mt-4 grid sm:grid-cols-2 gap-3 text-sm">
-                    <input
-                      placeholder="Nombre del prospecto"
-                      value={muoForm.buyerName}
-                      onChange={(e) => setMuoForm({ ...muoForm, buyerName: e.target.value })}
-                      className="rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
-                    />
-                    <input
-                      placeholder="WhatsApp (664...)"
-                      value={muoForm.buyerPhone}
-                      onChange={(e) => setMuoForm({ ...muoForm, buyerPhone: e.target.value })}
-                      className="rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
-                    />
-
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">Modalidad Infonavit</label>
-                      <select
-                        value={muoForm.modality}
-                        onChange={(e) => setMuoForm({ ...muoForm, modality: e.target.value })}
-                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
-                      >
-                        <option>Individual</option>
-                        <option>Unamos Créditos</option>
-                        <option>Crédito Conyugal</option>
-                        <option>Cofinavit</option>
-                        <option>Crediterreno</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">Género (Tope Edad)</label>
-                      <select
-                        value={muoForm.gender}
-                        onChange={(e) => setMuoForm({ ...muoForm, gender: e.target.value })}
-                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
-                      >
-                        <option>Mujer</option>
-                        <option>Hombre</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">Edad actual (años)</label>
-                      <input
-                        type="number"
-                        value={muoForm.age}
-                        onChange={(e) => setMuoForm({ ...muoForm, age: Number(e.target.value) })}
-                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">
-                        Bimestres continuos cotizando
-                      </label>
-                      <input
-                        type="number"
-                        value={muoForm.continuousBimesters}
-                        onChange={(e) =>
-                          setMuoForm({ ...muoForm, continuousBimesters: Number(e.target.value) })
-                        }
-                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">
-                        Ingreso mensual comprobable (MXN)
-                      </label>
-                      <input
-                        type="number"
-                        value={muoForm.monthlyIncome}
-                        onChange={(e) =>
-                          setMuoForm({ ...muoForm, monthlyIncome: Number(e.target.value) })
-                        }
-                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">
-                        Saldo Subcuenta de Vivienda (MXN)
-                      </label>
-                      <input
-                        type="number"
-                        value={muoForm.subcuentaBalance}
-                        onChange={(e) =>
-                          setMuoForm({ ...muoForm, subcuentaBalance: Number(e.target.value) })
-                        }
-                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">
-                        Deudas mensuales actuales (MXN)
-                      </label>
-                      <input
-                        type="number"
-                        value={muoForm.monthlyDebt}
-                        onChange={(e) =>
-                          setMuoForm({ ...muoForm, monthlyDebt: Number(e.target.value) })
-                        }
-                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">
-                        Consulta Buró de Crédito
-                      </label>
-                      <select
-                        value={muoForm.buroStatus}
-                        onChange={(e) => setMuoForm({ ...muoForm, buroStatus: e.target.value })}
-                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
-                      >
-                        <option>Bueno (sin atrasos)</option>
-                        <option>Regular (atrasos menores)</option>
-                        <option>Crítico (quebrantos vigentes)</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="lg:col-span-5 bg-[#16324F] text-[#FCFBF8] rounded-xl p-6 border border-[#C89D3C] flex flex-col justify-between">
-                  <div>
-                    <span
-                      className={`inline-block px-3 py-1 rounded-full text-xs font-bold uppercase ${
-                        muoResult.semaphore === 'Verde'
-                          ? 'bg-emerald-500 text-emerald-950'
-                          : muoResult.semaphore === 'Amarillo'
-                          ? 'bg-[#C89D3C] text-[#16324F]'
-                          : 'bg-rose-500 text-white'
-                      }`}
-                    >
-                      Semáforo MUO: {muoResult.semaphore}
-                    </span>
-
-                    <p className="text-xs text-[#EFE6D5]/80 mt-4">
-                      Capacidad neta estimada de compra (Crédito + Subcuenta − titulación):
-                    </p>
-                    <p className="text-3xl font-bold text-[#E6C26B] mt-1">
-                      {formatMoney(muoResult.netPurchasePower)}
-                    </p>
-
-                    <div className="grid grid-cols-2 gap-3 mt-4 p-3 rounded-lg bg-white/10 text-xs">
-                      <div>
-                        <span className="block text-[#EFE6D5]/70">Plazo máximo por edad</span>
-                        <strong>{muoResult.maxTermYears} años</strong>
-                      </div>
-                      <div>
-                        <span className="block text-[#EFE6D5]/70">Relación Deuda/Ingreso</span>
-                        <strong>{muoResult.dtiRatio}%</strong>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-[#EFE6D5] mt-4 leading-relaxed">
-                      {muoResult.diagnosis}
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      if (!muoForm.buyerName.trim()) return;
-                      setLeads((prev) => [
-                        {
-                          id: `LEAD-${104 + prev.length}`,
-                          name: muoForm.buyerName,
-                          phone: muoForm.buyerPhone || '664 000 0000',
-                          channel: 'Pre-Calificador MUO',
-                          interest: `Búsqueda hasta ${formatMoney(muoResult.netPurchasePower)}`,
-                          modality: muoForm.modality,
-                          muoScore: `${muoResult.semaphore} — ${formatMoney(
-                            muoResult.netPurchasePower
-                          )}`,
-                          estimatedBudget: muoResult.netPurchasePower,
-                          advisorId: currentUser.id,
-                          notes: muoResult.diagnosis,
-                          createdAt: 'Justo ahora'
-                        },
-                        ...prev
-                      ]);
-                      setCrmTab('leads');
-                    }}
-                    className="mt-6 w-full py-2.5 rounded-xl bg-[#C89D3C] text-[#16324F] font-bold text-xs hover:bg-[#E6C26B] transition"
-                  >
-                    Guardar Comprador en mi Cartera de Leads
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* SUBMÓDULO CRM 3: BANDEJA OMNICANAL DE LEADS */}
-            {crmTab === 'leads' && (
-              <div className="space-y-3">
-                <h2 className="text-lg font-bold text-[#16324F]">
-                  Clientes Potenciales (Web VIVI, WhatsApp Business, Facebook Ads e Instagram)
-                </h2>
-                {visibleCrmLeads.map((lead) => (
-                  <div
-                    key={lead.id}
-                    className="bg-[#FCFBF8] border border-[#C89D3C]/40 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4"
-                  >
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-[#16324F]">{lead.name}</span>
-                        <span className="text-xs px-2 py-0.5 rounded bg-[#16324F] text-[#E6C26B]">
-                          {lead.channel}
-                        </span>
-                        <span className="text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-semibold">
-                          {lead.muoScore}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#16324F]/85 mt-1">
-                        <strong>Interés:</strong> {lead.interest} • <strong>Modalidad:</strong>{' '}
-                        {lead.modality}
-                      </p>
-                      <p className="text-xs text-[#16324F]/70 mt-1">{lead.notes}</p>
-                    </div>
-
-                    <a
-                      href={`https://wa.me/52${lead.phone.replace(/\D/g, '')}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3.5 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 hover:bg-emerald-800"
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      Contactar {lead.phone}
-                    </a>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* SUBMÓDULO CRM 4: CAPTACIONES DE PROPIETARIOS */}
-            {crmTab === 'captaciones' && currentUser.accountType === 'Directora' && (
-              <div className="space-y-3">
-                <h2 className="text-lg font-bold text-[#16324F]">
-                  Captaciones Recibidas desde “Quiero Vender / Rentar” (Bandeja Privada Dirección)
-                </h2>
-                {captures.map((cap) => (
-                  <div
-                    key={cap.id}
-                    className="bg-[#FCFBF8] border border-[#C89D3C]/60 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4"
-                  >
-                    <div>
-                      <span className="text-xs font-bold uppercase text-[#9E7621]">
-                        {cap.operation} • {cap.type} • {cap.receivedAt}
-                      </span>
-                      <h3 className="font-bold text-base text-[#16324F] mt-0.5">
-                        {cap.colony} — {cap.expectedPrice} ({cap.area})
-                      </h3>
-                      <p className="text-xs text-[#16324F]/80 mt-1">
-                        Propietario: <strong>{cap.ownerName}</strong> ({cap.capacity}) • Tel:{' '}
-                        <strong>{cap.phone}</strong>
-                      </p>
-                      <p className="text-xs text-[#16324F]/75 mt-1">
-                        Legal: {cap.hasDeed} • {cap.lienStatus} • Predial: {cap.predialPaid}
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => approveCaptureToInventory(cap)}
-                      className="px-4 py-2 rounded-lg bg-[#16324F] text-[#E6C26B] text-xs font-semibold hover:bg-[#1e4268]"
-                    >
-                      Aprobar y Pasar al Inventario
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* SUBMÓDULO CRM 5: MOTOR IA "SOFI" */}
-            {crmTab === 'sofi' && sofiContent && (
-              <div className="bg-[#FCFBF8] border border-[#C89D3C]/60 rounded-xl p-6 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#9E7621] flex items-center gap-1">
-                      <Sparkles className="w-4 h-4" />
-                      SOFI • Sistema de Optimización y Fomento Inmobiliario
-                    </span>
-                    <h2 className="text-lg font-bold text-[#16324F] mt-0.5">
-                      Generador Automático de SEO, Meta Ads, Marketplace y Guiones Faceless
-                    </h2>
-                  </div>
-
-                  <select
-                    value={sofiPropertyId}
-                    onChange={(e) => setSofiPropertyId(e.target.value)}
-                    className="rounded-lg border border-[#C89D3C] bg-white px-3 py-2 text-xs font-semibold"
-                  >
-                    {properties.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.id} — {p.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-4">
-                  {[
-                    {
-                      key: 'seo',
-                      title: 'Meta Etiquetas SEO Local (Google Tijuana)',
-                      body: `${sofiContent.seoTitle}\n\n${sofiContent.seoMeta}`
-                    },
-                    {
-                      key: 'meta',
-                      title: 'Anuncio Meta Ads (Facebook & Instagram)',
-                      body: sofiContent.metaAds
-                    },
-                    {
-                      key: 'mkt',
-                      title: 'Publicación Facebook Marketplace & Grupos',
-                      body: sofiContent.marketplace
-                    },
-                    {
-                      key: 'reel',
-                      title: 'Guion Vlog / Reel Sin Rostro (20-30 seg)',
-                      body: sofiContent.reelScript
-                    }
-                  ].map((block) => (
+                  {properties.map((p) => (
                     <div
-                      key={block.key}
-                      className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#EFE6D5] flex flex-col justify-between"
+                      key={p.id}
+                      className="p-4 rounded-xl bg-[#F7F3EB] border border-[#EFE6D5] space-y-2"
                     >
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <h3 className="font-bold text-xs uppercase text-[#16324F]">
-                            {block.title}
-                          </h3>
-                          <button
-                            onClick={() => handleCopy(block.key, block.body)}
-                            className="px-2.5 py-1 rounded bg-[#16324F] text-[#FCFBF8] text-[11px] flex items-center gap-1"
-                          >
-                            {copiedKey === block.key ? (
-                              <>
-                                <Check className="w-3 h-3 text-[#C89D3C]" />
-                                Copiado
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3 h-3 text-[#C89D3C]" />
-                                Copiar
-                              </>
-                            )}
-                          </button>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#16324F]">
+                          {p.id} • {p.estatus}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            p.bolsaInmobiliaria
+                              ? "bg-[#C89D3C] text-[#0F243A]"
+                              : "bg-[#FCFBF8] text-[#52657A] border border-[#DFD3BE]"
+                          }`}
+                        >
+                          {p.bolsaInmobiliaria
+                            ? `Bolsa Inmobiliaria (${p.comisionPorcentaje}%)`
+                            : `Individual (${p.comisionPorcentaje}%)`}
+                        </span>
+                      </div>
+
+                      <div className="font-serif font-bold text-sm text-[#16324F]">{p.titulo}</div>
+                      <div className="text-xs text-[#52657A]">
+                        ${formatMoney(p.precio, p.moneda)} {p.periodo} • {p.colonia} • Asesor:{" "}
+                        {p.asesorAsignado}
+                      </div>
+
+                      {/* Datos sensibles según rol efectivo y regla del campo */}
+                      <div className="text-xs bg-[#FCFBF8] p-2.5 rounded-lg border border-[#EFE6D5] space-y-1">
+                        <div>
+                          <strong>Dirección exacta:</strong>{" "}
+                          {canViewPrivateField(p, "direccionExacta")
+                            ? p.datosPrivados?.direccionExacta
+                            : "Restringido por visibilidad"}
                         </div>
-                        <pre className="whitespace-pre-wrap font-sans text-xs text-[#16324F]/90 leading-relaxed">
-                          {block.body}
-                        </pre>
+                        <div>
+                          <strong>Clave catastral / Folio real:</strong>{" "}
+                          {canViewPrivateField(p, "claveCatastral")
+                            ? `${p.datosPrivados?.claveCatastral} / ${p.datosPrivados?.folioReal}`
+                            : "Solo Directora / Autorizado"}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          disabled={!canEditInCurrentView}
+                          onClick={() => startEditProperty(p)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#16324F] text-[#F7F3EB] inline-flex items-center gap-1 disabled:opacity-40"
+                        >
+                          <Edit3 className="w-3.5 h-3.5 text-[#E6C26B]" />
+                          Editar Propiedad
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSharePropertyLink(p)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#FCFBF8] text-[#16324F] border border-[#C89D3C]/60 inline-flex items-center gap-1"
+                        >
+                          <Share2 className="w-3.5 h-3.5 text-[#C89D3C]" />
+                          Compartir Ubicación
+                        </button>
                       </div>
                     </div>
                   ))}
@@ -4075,759 +3287,661 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               </div>
             )}
 
-            {/* SUBMÓDULO CRM 6: CONTRATOS (CARGA/REEMPLAZO + VISTA PREVIA EDITABLE) */}
-            {crmTab === 'contratos' && (
-              <div className="grid lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-5 bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-xl p-5 space-y-3 text-xs">
-                  <h2 className="text-base font-bold text-[#16324F] flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-[#C89D3C]" />
-                    Plantilla, Carga/Reemplazo y Datos Editables
+            {/* 6B. PRE-CALIFICADOR MUO 2026 */}
+            {crmTab === "muo" && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div
+                  className="lg:col-span-6 rounded-2xl p-6 border border-[#DFD3BE] space-y-3"
+                  style={{ backgroundColor: PALETTE.cardSurface }}
+                >
+                  <h2 className="font-serif text-xl font-bold text-[#16324F]">
+                    Pre-Calificador Infonavit MUO 2026
                   </h2>
-
-                  <div>
-                    <label className="block font-semibold mb-1">Tipo de Contrato / Formato</label>
-                    <select
-                      value={contractForm.docType}
-                      onChange={(e) =>
-                        setContractForm({ ...contractForm, docType: e.target.value })
-                      }
-                      className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
-                    >
-                      {Object.keys(contractTemplates).map((docKey) => (
-                        <option key={docKey}>{docKey}</option>
-                      ))}
-                    </select>
-                    <p className="text-[11px] text-[#16324F]/65 mt-1">
-                      Archivo activo:{' '}
-                      <strong>{contractTemplates[contractForm.docType]?.fileName}</strong> (
-                      {contractTemplates[contractForm.docType]?.fileFormat})
-                    </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        Ingreso Mensual (MXN)
+                      </label>
+                      <input
+                        type="number"
+                        value={muoForm.ingresoMensual}
+                        onChange={(e) =>
+                          setMuoForm({ ...muoForm, ingresoMensual: Number(e.target.value) })
+                        }
+                        className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        Deuda Mensual (MXN)
+                      </label>
+                      <input
+                        type="number"
+                        value={muoForm.deudaMensual}
+                        onChange={(e) =>
+                          setMuoForm({ ...muoForm, deudaMensual: Number(e.target.value) })
+                        }
+                        className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Puntaje MUO</label>
+                      <input
+                        type="number"
+                        value={muoForm.puntajeMuo}
+                        onChange={(e) =>
+                          setMuoForm({ ...muoForm, puntajeMuo: Number(e.target.value) })
+                        }
+                        className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">MOP Buró (1–9)</label>
+                      <input
+                        type="number"
+                        min="1"
+                        max="9"
+                        value={muoForm.mopScore}
+                        onChange={(e) =>
+                          setMuoForm({ ...muoForm, mopScore: Number(e.target.value) })
+                        }
+                        className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        Subcuenta Vivienda (MXN)
+                      </label>
+                      <input
+                        type="number"
+                        value={muoForm.subcuenta}
+                        onChange={(e) =>
+                          setMuoForm({ ...muoForm, subcuenta: Number(e.target.value) })
+                        }
+                        className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2"
+                      />
+                    </div>
+                    <div className="flex items-end pb-2">
+                      <label className="flex items-center gap-2 text-xs font-semibold">
+                        <input
+                          type="checkbox"
+                          checked={muoForm.buroAlCorriente}
+                          onChange={(e) =>
+                            setMuoForm({ ...muoForm, buroAlCorriente: e.target.checked })
+                          }
+                        />
+                        Buró al corriente
+                      </label>
+                    </div>
                   </div>
+                </div>
 
-                  {/* Cargar y reemplazar contrato (.docx, .pdf, .html, .txt) */}
-                  <label className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-dashed border-[#C89D3C] bg-[#F7F3EB] cursor-pointer font-semibold text-[#16324F] hover:bg-[#EFE6D5]">
-                    <Upload className="w-4 h-4 text-[#9E7621]" />
-                    Cargar y reemplazar contrato (.docx, .pdf, .html, .txt)
-                    <input
-                      type="file"
-                      accept=".docx,.pdf,.html,.htm,.txt"
-                      onChange={handleContractFileUpload}
-                      className="hidden"
-                    />
-                  </label>
-                  {contractUploadNotice && (
-                    <p className="text-[11px] font-semibold text-emerald-800">
-                      {contractUploadNotice}
-                    </p>
-                  )}
+                <div
+                  className="lg:col-span-6 rounded-2xl p-6 border border-[#C89D3C] space-y-3"
+                  style={{ backgroundColor: PALETTE.sandWarm }}
+                >
+                  <h3 className="font-serif text-xl font-bold text-[#16324F]">Dictamen MUO 2026</h3>
+                  <div className="p-4 rounded-xl bg-[#FCFBF8] border border-[#DFD3BE] space-y-2 text-sm">
+                    <div>
+                      <strong>Relación Deuda/Ingreso (DTI):</strong> {muoResult.dti}% (Límite ≤ 40%)
+                    </div>
+                    <div>
+                      <strong>Puntaje MUO (≥ 1060):</strong>{" "}
+                      {muoResult.puntosOk ? "Cumple" : "No cumple"}
+                    </div>
+                    <div>
+                      <strong>Historial / MOP (≤ 2):</strong>{" "}
+                      {muoResult.mopOk ? "Aprobado" : "Observación / Rechazo"}
+                    </div>
+                    <div className="pt-2 border-t border-[#EFE6D5] text-base font-bold text-[#16324F]">
+                      {muoResult.aprobado
+                        ? `APROBADO — Crédito Estimado: $${formatMoney(muoResult.montoEstimado)}`
+                        : "NO APTO POR HISTORIAL / DTI / PUNTAJE"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
-                  <div>
-                    <label className="block font-semibold mb-1">
-                      Autocompletar desde propiedad del inventario
-                    </label>
+            {/* 6C. LEADS OMNICANAL */}
+            {crmTab === "leads" && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <form
+                  onSubmit={handleAddLead}
+                  className="lg:col-span-5 rounded-2xl p-6 border border-[#DFD3BE] space-y-3"
+                  style={{ backgroundColor: PALETTE.cardSurface }}
+                >
+                  <h2 className="font-serif text-xl font-bold text-[#16324F]">Nuevo Lead</h2>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Nombre del prospecto *"
+                    value={newLeadForm.nombre}
+                    onChange={(e) => setNewLeadForm({ ...newLeadForm, nombre: e.target.value })}
+                    className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2 text-sm"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
                     <select
-                      value={contractForm.propertyId}
-                      onChange={(e) =>
-                        setContractForm({ ...contractForm, propertyId: e.target.value })
-                      }
-                      className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
+                      value={newLeadForm.canal}
+                      onChange={(e) => setNewLeadForm({ ...newLeadForm, canal: e.target.value })}
+                      className="rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2 text-sm"
+                    >
+                      <option value="WhatsApp">WhatsApp</option>
+                      <option value="Facebook">Facebook</option>
+                      <option value="Instagram">Instagram</option>
+                    </select>
+                    <input
+                      type="tel"
+                      placeholder="Teléfono"
+                      value={newLeadForm.telefono}
+                      onChange={(e) => setNewLeadForm({ ...newLeadForm, telefono: e.target.value })}
+                      className="rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Propiedad / zona de interés"
+                    value={newLeadForm.interes}
+                    onChange={(e) => setNewLeadForm({ ...newLeadForm, interes: e.target.value })}
+                    className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2 text-sm"
+                  />
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 rounded-xl text-sm font-semibold bg-[#16324F] text-[#F7F3EB]"
+                  >
+                    Agregar Lead
+                  </button>
+                </form>
+
+                <div className="lg:col-span-7 space-y-3">
+                  {leads.map((ld) => (
+                    <div
+                      key={ld.id}
+                      className="rounded-2xl p-4 border border-[#DFD3BE] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                      style={{ backgroundColor: PALETTE.cardSurface }}
+                    >
+                      <div>
+                        <div className="text-xs font-bold text-[#C89D3C]">
+                          {ld.id} • {ld.canal} • {ld.etapa}
+                        </div>
+                        <div className="font-serif font-bold text-base text-[#16324F]">
+                          {ld.nombre} ({ld.telefono})
+                        </div>
+                        <div className="text-xs text-[#52657A]">
+                          Interés: {ld.interes} • Asesor: {ld.asesor}
+                        </div>
+                      </div>
+                      <div className="text-xs font-bold text-[#16324F]">
+                        MUO: {ld.puntajeMuo} | MOP: {ld.mopScore}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 6D. CAPTACIONES DE PROPIETARIOS (APROBACIÓN) */}
+            {crmTab === "captaciones" && (
+              <div className="space-y-3">
+                {captures.map((cap) => (
+                  <div
+                    key={cap.id}
+                    className="rounded-2xl p-5 border border-[#DFD3BE] flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    style={{ backgroundColor: PALETTE.cardSurface }}
+                  >
+                    <div className="space-y-1">
+                      <div className="text-xs font-bold text-[#C89D3C]">
+                        {cap.id} • {cap.estado} • Bolsa:{" "}
+                        {cap.bolsaInmobiliaria ? `Sí (${cap.comisionPorcentaje}%)` : "No"}
+                      </div>
+                      <div className="font-serif text-lg font-bold text-[#16324F]">
+                        {cap.propietario} — {cap.tipo} en {cap.operacion}
+                      </div>
+                      <div className="text-xs text-[#52657A]">
+                        {cap.colonia} • ${formatMoney(cap.precioSolicitado)} MXN • Tel:{" "}
+                        {cap.telefono}
+                      </div>
+                    </div>
+
+                    {cap.estado === "Pendiente de Aprobación" && canEditInCurrentView && (
+                      <button
+                        type="button"
+                        onClick={() => handleApproveCapture(cap)}
+                        className="px-4 py-2 rounded-xl text-xs font-bold bg-[#16324F] text-[#E6C26B] shrink-0"
+                      >
+                        Aprobar e Incorporar
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* 6E. SOFI IA (COPY, SEO, GUION REEL SIN ROSTRO) */}
+            {crmTab === "sofi" && (
+              <div
+                className="rounded-2xl p-6 border border-[#DFD3BE] space-y-4"
+                style={{ backgroundColor: PALETTE.cardSurface }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <label className="text-xs font-bold text-[#16324F]">Propiedad:</label>
+                    <select
+                      value={sofiPropId}
+                      onChange={(e) => setSofiPropId(e.target.value)}
+                      className="rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3 py-2 text-xs font-semibold"
                     >
                       {properties.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.title}
+                          {p.id} — {p.titulo}
                         </option>
                       ))}
                     </select>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      placeholder="Nombre Comprador"
-                      value={contractForm.compradorNombre}
-                      onChange={(e) =>
-                        setContractForm({ ...contractForm, compradorNombre: e.target.value })
-                      }
-                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                    />
-                    <input
-                      placeholder="Nombre Vendedor"
-                      value={contractForm.vendedorNombre}
-                      onChange={(e) =>
-                        setContractForm({ ...contractForm, vendedorNombre: e.target.value })
-                      }
-                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                    />
-                    <input
-                      placeholder="RFC Comprador"
-                      value={contractForm.compradorRfc}
-                      onChange={(e) =>
-                        setContractForm({ ...contractForm, compradorRfc: e.target.value })
-                      }
-                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                    />
-                    <input
-                      placeholder="CURP Comprador"
-                      value={contractForm.compradorCurp}
-                      onChange={(e) =>
-                        setContractForm({ ...contractForm, compradorCurp: e.target.value })
-                      }
-                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                    />
-                    <input
-                      placeholder="RFC Vendedor"
-                      value={contractForm.vendedorRfc}
-                      onChange={(e) =>
-                        setContractForm({ ...contractForm, vendedorRfc: e.target.value })
-                      }
-                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                    />
-                    <input
-                      placeholder="CURP Vendedor"
-                      value={contractForm.vendedorCurp}
-                      onChange={(e) =>
-                        setContractForm({ ...contractForm, vendedorCurp: e.target.value })
-                      }
-                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                    />
-                  </div>
-
-                  <input
-                    placeholder="Ubicación del inmueble / terreno"
-                    value={contractForm.inmuebleUbicacion}
-                    onChange={(e) =>
-                      setContractForm({ ...contractForm, inmuebleUbicacion: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                  />
-
-                  <div className="grid grid-cols-3 gap-2">
-                    <input
-                      placeholder="Clave Catastral"
-                      value={contractForm.claveCatastral}
-                      onChange={(e) =>
-                        setContractForm({ ...contractForm, claveCatastral: e.target.value })
-                      }
-                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                    />
-                    <input
-                      placeholder="Folio Real"
-                      value={contractForm.folioReal}
-                      onChange={(e) =>
-                        setContractForm({ ...contractForm, folioReal: e.target.value })
-                      }
-                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                    />
-                    <input
-                      placeholder="Partida"
-                      value={contractForm.partida}
-                      onChange={(e) =>
-                        setContractForm({ ...contractForm, partida: e.target.value })
-                      }
-                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                    />
-                  </div>
-
-                  <input
-                    placeholder="Medidas y colindancias del terreno / lote"
-                    value={contractForm.medidasColindancias}
-                    onChange={(e) =>
-                      setContractForm({ ...contractForm, medidasColindancias: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                  />
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      placeholder="Monto de operación"
-                      value={contractForm.montoOperacion}
-                      onChange={(e) =>
-                        setContractForm({ ...contractForm, montoOperacion: e.target.value })
-                      }
-                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                    />
-                    <input
-                      placeholder="Monto apartado / anticipo"
-                      value={contractForm.montoApartado}
-                      onChange={(e) =>
-                        setContractForm({ ...contractForm, montoApartado: e.target.value })
-                      }
-                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                    />
-                    <div>
-                      <label className="block text-[11px] font-semibold mb-0.5">
-                        Fecha de firma
-                      </label>
-                      <input
-                        type="date"
-                        value={contractForm.fechaFirma}
-                        onChange={(e) =>
-                          setContractForm({ ...contractForm, fechaFirma: e.target.value })
-                        }
-                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold mb-0.5">
-                        Fecha de cierre / escritura
-                      </label>
-                      <input
-                        type="date"
-                        value={contractForm.fechaCierre}
-                        onChange={(e) =>
-                          setContractForm({ ...contractForm, fechaCierre: e.target.value })
-                        }
-                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
-                      />
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy("sofi", sofiOutput)}
+                    className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#16324F] text-[#F7F3EB] inline-flex items-center gap-1.5"
+                  >
+                    <Copy className="w-3.5 h-3.5 text-[#E6C26B]" /> Copiar Todo
+                  </button>
                 </div>
 
-                {/* Vista Previa Editable en Tiempo Real */}
-                <div className="lg:col-span-7 bg-white border border-[#C89D3C]/60 rounded-xl p-6 text-xs leading-relaxed text-slate-800 flex flex-col justify-between">
-                  <div>
-                    <div className="border-b border-slate-200 pb-3 mb-3 flex flex-wrap justify-between items-center gap-2">
-                      <strong className="text-sm text-[#16324F]">
-                        Vista Previa Editable — {contractForm.docType}
-                      </strong>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy('contrato', renderedContractText)}
-                        className="px-3 py-1 rounded-lg bg-[#16324F] text-[#E6C26B] text-[11px] font-semibold flex items-center gap-1"
-                      >
-                        {copiedKey === 'contrato' ? (
-                          <>
-                            <Check className="w-3.5 h-3.5" />
-                            Copiado
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" />
-                            Copiar Contrato
-                          </>
-                        )}
-                      </button>
-                    </div>
-                    <pre className="whitespace-pre-wrap font-sans text-xs text-slate-800 leading-relaxed">
-                      {renderedContractText}
-                    </pre>
-                  </div>
-                </div>
+                <pre className="whitespace-pre-wrap font-sans text-xs sm:text-sm p-4 rounded-xl bg-[#F7F3EB] border border-[#EFE6D5]">
+                  {sofiOutput}
+                </pre>
               </div>
             )}
 
-            {/* SUBMÓDULO CRM 7: EQUIPO, APROBACIÓN, ENVÍO CLAVE TEMPORAL, OJITO Y ELIMINAR */}
-            {crmTab === 'equipo' && currentUser.accountType === 'Directora' && (
-              <div className="bg-[#FCFBF8] border border-[#C89D3C]/60 rounded-xl p-6 space-y-4">
-                <div>
-                  <h2 className="text-lg font-bold text-[#16324F]">
-                    Gestión de Cuentas, Contraseñas Temporales (WhatsApp / Correo) y Eliminación
+            {/* 6F. CONTRATOS EDITABLES + CARGA/REEMPLAZO DE PLANTILLA */}
+            {crmTab === "contratos" && (
+              <div
+                className="rounded-2xl p-6 border border-[#DFD3BE] space-y-4"
+                style={{ backgroundColor: PALETTE.cardSurface }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-serif text-xl font-bold text-[#16324F]">
+                    Contrato Editable y Plantilla
                   </h2>
-                  <p className="text-xs text-[#16324F]/75 mt-1">
-                    Al aprobar o generar clave temporal, puedes enviársela directamente por
-                    WhatsApp o correo electrónico, verla/ocultarla con el ojito o eliminar el
-                    registro para que el asesor se registre de nuevo.
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <label className="px-3 py-2 rounded-lg text-xs font-semibold bg-[#EFE6D5] text-[#16324F] border border-[#C89D3C] cursor-pointer inline-flex items-center gap-1.5">
+                      <Upload className="w-3.5 h-3.5" />
+                      Subir / Reemplazar Plantilla (.txt/.md)
+                      <input
+                        type="file"
+                        accept=".txt,.md,text/plain"
+                        onChange={handleTemplateFileUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy("contrato-edit", contractEditableText)}
+                      className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#16324F] text-[#F7F3EB] inline-flex items-center gap-1.5"
+                    >
+                      <Copy className="w-3.5 h-3.5 text-[#E6C26B]" /> Copiar Contrato
+                    </button>
+                  </div>
                 </div>
 
-                <div className="space-y-3">
-                  {accounts.map((acc) => (
-                    <AccountManagementRow
-                      key={acc.id}
-                      acc={acc}
-                      onSendTemp={(channel) => generateTempPasswordForAccount(acc.id, channel)}
-                      onToggleStatus={() =>
-                        setAccounts((prev) =>
-                          prev.map((a) =>
-                            a.id === acc.id
-                              ? {
-                                  ...a,
-                                  status: a.status === 'Activo' ? 'Suspendido' : 'Activo'
-                                }
-                              : a
-                          )
-                        )
-                      }
-                      onDelete={() => deleteAccountById(acc.id)}
-                    />
-                  ))}
+                <textarea
+                  rows={12}
+                  value={contractEditableText}
+                  onChange={(e) => setContractEditableText(e.target.value)}
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] p-4 text-xs sm:text-sm font-mono leading-relaxed"
+                />
+              </div>
+            )}
+
+            {/* 6G. EQUIPO Y MATRIZ DE PERMISOS DE DIRECTORA */}
+            {crmTab === "equipo" && (
+              <div
+                className="rounded-2xl p-6 border border-[#DFD3BE] space-y-4"
+                style={{ backgroundColor: PALETTE.cardSurface }}
+              >
+                <h2 className="font-serif text-xl font-bold text-[#16324F]">
+                  Equipo, Contraseñas Temporales y Permisos
+                </h2>
+
+                <div className="space-y-4">
+                  {users.map((u) => {
+                    const isDir = u.rol === "Directora";
+                    return (
+                      <div
+                        key={u.id}
+                        className="p-4 rounded-xl bg-[#F7F3EB] border border-[#EFE6D5] space-y-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <div className="font-bold text-sm text-[#16324F]">
+                              {u.nombre}{" "}
+                              <span className="text-xs font-normal text-[#52657A]">
+                                (@{u.usuario} • {u.rol} • {u.estado})
+                              </span>
+                            </div>
+                            <div className="text-xs text-[#52657A]">
+                              Bolsa Inmobiliaria: {u.bolsaInmobiliaria ? "Sí" : "No"} • Comisión:{" "}
+                              {u.comisionCompartidaPct}%
+                            </div>
+                          </div>
+
+                          {effectiveRole === "Directora" && !isDir && (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleGenerateTempPassword(u.id)}
+                                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#16324F] text-[#E6C26B] inline-flex items-center gap-1"
+                              >
+                                <KeyRound className="w-3.5 h-3.5" /> Clave Temporal
+                              </button>
+
+                              {tempPassMap[u.id] && (
+                                <div className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#FCFBF8] border border-[#C89D3C] text-xs font-mono">
+                                  <span>
+                                    {visibleTempPassId === u.id
+                                      ? tempPassMap[u.id]
+                                      : "••••••••"}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setVisibleTempPassId((cur) =>
+                                        cur === u.id ? null : u.id
+                                      )
+                                    }
+                                    aria-label="Ver u ocultar clave temporal"
+                                  >
+                                    {visibleTempPassId === u.id ? (
+                                      <EyeOff className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <Eye className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
+                                </div>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => handleToggleUserStatus(u.id)}
+                                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#FCFBF8] text-[#16324F] border border-[#DFD3BE]"
+                              >
+                                {u.estado === "Aprobado" ? "Suspender" : "Aprobar"}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteUser(u.id)}
+                                className="p-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200"
+                                aria-label="Eliminar usuario"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Matriz de permisos de Directora */}
+                        {effectiveRole === "Directora" && !isDir && (
+                          <div className="flex flex-wrap gap-2 pt-1 border-t border-[#E5D7BC] text-xs">
+                            {[
+                              { key: "verInventarioExterno", label: "Ver inventario externo" },
+                              { key: "publicarPropiedades", label: "Publicar propiedades" },
+                              { key: "gestionarFueraBolsa", label: "Gestionar fuera de Bolsa" },
+                              { key: "verDatosSensibles", label: "Ver datos sensibles" },
+                            ].map((perm) => {
+                              const active = Boolean(u.permisos?.[perm.key]);
+                              return (
+                                <button
+                                  key={perm.key}
+                                  type="button"
+                                  onClick={() => handleToggleUserPerm(u.id, perm.key)}
+                                  className={`px-2.5 py-1 rounded-lg font-semibold border ${
+                                    active
+                                      ? "bg-[#16324F] text-[#F7F3EB] border-[#16324F]"
+                                      : "bg-[#FCFBF8] text-[#52657A] border-[#DFD3BE]"
+                                  }`}
+                                >
+                                  {perm.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
-          </div>
+          </section>
         )}
       </main>
 
-      {/* ====================================================================
-          MODAL DE FICHA COMPLETA DE PROPIEDAD
-      ==================================================================== */}
-      {selectedPropertyDetail && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="text-xs font-bold uppercase text-[#9E7621]">
-                  {selectedPropertyDetail.status} • {selectedPropertyDetail.type} en{' '}
-                  {selectedPropertyDetail.operation}
-                </span>
-                <h2 className="text-xl font-serif font-bold text-[#16324F] mt-1">
-                  {selectedPropertyDetail.title}
-                </h2>
-              </div>
-              <button
-                onClick={() => setSelectedPropertyDetail(null)}
-                className="p-1.5 rounded-lg hover:bg-[#EFE6D5]"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <img
-              src={selectedPropertyDetail.image}
-              alt={selectedPropertyDetail.title}
-              className="w-full h-60 object-cover rounded-xl mt-4"
-            />
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-2xl font-bold text-[#16324F]">
-                {formatMoney(selectedPropertyDetail.price, selectedPropertyDetail.currency)}
-              </p>
-              <a
-                href={selectedPropertyDetail.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-4 py-2 rounded-lg bg-[#16324F] text-[#E6C26B] text-xs font-semibold flex items-center gap-1.5"
-              >
-                <MapPin className="w-4 h-4" />
-                Abrir ubicación en Google Maps
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </div>
-
-            <p className="text-sm text-[#16324F]/85 mt-3 leading-relaxed">
-              {selectedPropertyDetail.description}
+      {/* PIE DE PÁGINA */}
+      <footer
+        className="border-t border-[#C89D3C]/40 text-[#F7F3EB] mt-10"
+        style={{ backgroundColor: PALETTE.slateNavy }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
+          <div className="space-y-2">
+            <VisionLogo size={36} showSubtext={false} />
+            <p className="text-[#DFD3BE]">
+              VISIÓN Inmobiliaria Tijuana (RED VISION inmobiliaria) • Lic. Adriana Arroyo • Folio{" "}
+              <strong className="text-[#E6C26B]">TIJ20260041</strong> • Tijuana, B.C.
             </p>
-
-            {renderPropertySensitiveInfo(selectedPropertyDetail)}
-
-            <div className="mt-5 p-4 rounded-xl bg-[#F7F3EB] border border-[#C89D3C]/50 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold uppercase text-[#9E7621]">
-                  Atención Profesional Certificada
-                </p>
-                <p className="font-bold text-sm text-[#16324F]">
-                  Lic. Adriana Arroyo • Licencia Estatal TIJ20260041
-                </p>
-                <p className="text-xs text-[#16324F]/80">
-                  Tel / WhatsApp: 664 797 6755 • lic.adrianainmobiliaria@gmail.com
-                </p>
-              </div>
-              <a
-                href={`https://wa.me/526647976755?text=${encodeURIComponent(
-                  `Hola Lic. Adriana Arroyo, me interesa la propiedad: ${selectedPropertyDetail.title}`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold"
-              >
-                Agendar Visita por WhatsApp
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ====================================================================
-          MODAL INICIO DE SESIÓN CRM (LIMPIO, SIN CREDENCIALES DE DIRECTORA)
-      ==================================================================== */}
-      {showLoginModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl max-w-md w-full p-6 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-serif font-bold text-[#16324F]">
-                Acceso Interno CRM — VISIÓN
-              </h2>
-              <button onClick={() => setShowLoginModal(false)}>
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="text-xs text-[#16324F]/75 mt-1">
-              Ingresa tu correo y contraseña personal. Por seguridad, la sesión de Dirección no se
-              precarga en otros dispositivos.
-            </p>
-            <form onSubmit={handleLoginSubmit} className="mt-4 space-y-3">
-              <input
-                type="email"
-                required
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder="Correo electrónico"
-                autoComplete="off"
-                className="w-full rounded-lg border border-[#C89D3C]/50 bg-white px-3 py-2 text-sm"
-              />
-              <PasswordField
-                required
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="Contraseña"
-              />
-
-              {loginEmail.toLowerCase().trim() !== 'lic.adrianainmobiliaria@gmail.com' && (
-                <label className="flex items-center gap-2 text-xs text-[#16324F]/80 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={rememberDeviceUser}
-                    onChange={(e) => setRememberDeviceUser(e.target.checked)}
-                  />
-                  Recordar mi correo de asesor en este dispositivo
-                </label>
-              )}
-
-              {loginError && <p className="text-xs text-rose-700 font-medium">{loginError}</p>}
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-[#16324F] text-[#E6C26B] font-semibold text-sm"
-              >
-                Entrar al Panel CRM
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ====================================================================
-          MODAL MARCO LEGAL Y TRANSPARENCIA (FUNCIONAL)
-      ==================================================================== */}
-      {legalModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-3 text-xs leading-relaxed">
-            <div className="flex items-center justify-between border-b border-[#EFE6D5] pb-2">
-              <h2 className="text-base font-serif font-bold text-[#16324F]">
-                {legalModal === 'nom247' &&
-                  'Carta de Derechos del Consumidor (NOM-247-SE-2021)'}
-                {legalModal === 'etica' && 'Código de Ética Profesional Inmobiliario'}
-                {legalModal === 'privacidad' && 'Aviso de Privacidad Integral (LFPDPPP)'}
-              </h2>
-              <button onClick={() => setLegalModal(null)}>
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {legalModal === 'nom247' && (
-              <p>
-                En cumplimiento con la <strong>NOM-247-SE-2021</strong>, VISIÓN Inmobiliaria
-                Tijuana (Lic. Adriana Arroyo, Licencia Estatal Folio TIJ20260041) informa con
-                veracidad precio, ubicación, características y estatus documental de cada inmueble o
-                terreno en Tijuana antes de recibir cualquier apartado o anticipo, garantizando el
-                derecho a elegir notaría y recibir información clara.
-              </p>
-            )}
-            {legalModal === 'etica' && (
-              <p>
-                Actuamos con transparencia, lealtad y diligencia profesional ante compradores,
-                vendedores, colaboradores, agentes, peritos valuadores e instituciones como
-                Infonavit y notarias públicas en Tijuana, Baja California.
-              </p>
-            )}
-            {legalModal === 'privacidad' && (
-              <p>
-                Conforme a la Ley Federal de Protección de Datos Personales en Posesión de los
-                Particulares (LFPDPPP), los datos recabados en formularios, pre-calificación y
-                contratos se utilizan exclusivamente para intermediación inmobiliaria y trámites
-                conducentes. Para derechos ARCO escribe a{' '}
-                <strong>lic.adrianainmobiliaria@gmail.com</strong> o al <strong>664 797 6755</strong>.
-              </p>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setLegalModal(null)}
-              className="px-4 py-2 rounded-lg bg-[#16324F] text-[#E6C26B] font-semibold"
-            >
-              Cerrar
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ====================================================================
-          WIDGET FLOTANTE AGENTE INTELIGENTE 24/7 "VIVI"
-      ==================================================================== */}
-      <div className="fixed bottom-5 right-5 z-40">
-        {viviOpen ? (
-          <div className="w-80 sm:w-96 bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
-            <div className="bg-[#16324F] text-[#FCFBF8] px-4 py-3 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-[#C89D3C] text-[#16324F] font-bold flex items-center justify-center text-xs">
-                  VIVI
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-[#E6C26B]">VIVI • Asistente Virtual 24/7</p>
-                  <p className="text-[11px] text-[#EFE6D5]/80">VISIÓN Inmobiliaria Tijuana</p>
-                </div>
-              </div>
-              <button onClick={() => setViviOpen(false)}>
-                <X className="w-4 h-4 text-[#EFE6D5]" />
-              </button>
-            </div>
-
-            <div className="p-3 h-72 overflow-y-auto space-y-2.5 bg-[#F7F3EB]/60 text-xs">
-              {viviMessages.map((m, idx) => (
-                <div
-                  key={idx}
-                  className={`p-2.5 rounded-xl max-w-[88%] leading-relaxed ${
-                    m.sender === 'vivi'
-                      ? 'bg-white border border-[#EFE6D5] text-[#16324F]'
-                      : 'bg-[#16324F] text-[#FCFBF8] ml-auto'
-                  }`}
-                >
-                  {m.text}
-                </div>
-              ))}
-
-              {viviStep === 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {['Comprar casa', 'Comprar terreno', 'Rentar', 'Vender mi propiedad'].map(
-                    (opt) => (
-                      <button
-                        key={opt}
-                        onClick={() => handleViviQuickReply(opt)}
-                        className="px-2.5 py-1 rounded-full bg-[#16324F] text-[#E6C26B] text-[11px] font-medium"
-                      >
-                        {opt}
-                      </button>
-                    )
-                  )}
-                </div>
-              )}
-            </div>
-
-            <form
-              onSubmit={handleViviSendText}
-              className="p-2.5 bg-white border-t border-[#EFE6D5] flex items-center gap-2"
-            >
-              <input
-                value={viviInput}
-                onChange={(e) => setViviInput(e.target.value)}
-                placeholder="Escribe tu respuesta aquí..."
-                className="flex-1 text-xs px-3 py-2 rounded-lg bg-[#F7F3EB]/70 focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="p-2 rounded-lg bg-[#16324F] text-[#E6C26B]"
-                aria-label="Enviar"
-              >
-                <Send className="w-4 h-4" />
-              </button>
-            </form>
-          </div>
-        ) : (
-          <button
-            onClick={() => setViviOpen(true)}
-            className="px-4 py-3 rounded-full bg-[#16324F] text-[#FCFBF8] border-2 border-[#C89D3C] shadow-xl flex items-center gap-2.5 hover:scale-105 transition"
-          >
-            <MessageCircle className="w-5 h-5 text-[#C89D3C]" />
-            <div className="text-left">
-              <span className="block text-xs font-bold text-[#E6C26B]">Habla con VIVI (24/7)</span>
-              <span className="block text-[10px] text-[#EFE6D5]">Asistente Inmobiliario</span>
-            </div>
-          </button>
-        )}
-      </div>
-
-      {/* ====================================================================
-          PIE DE PÁGINA CON LIGAS LEGALES FUNCIONALES
-      ==================================================================== */}
-      <footer className="bg-[#16324F] text-[#EFE6D5] border-t-2 border-[#C89D3C] mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid sm:grid-cols-3 gap-6 text-xs">
-          <div>
-            <p className="font-serif font-bold text-base text-[#E6C26B]">
-              VISIÓN Inmobiliaria Tijuana
-            </p>
-            <p className="mt-1 text-[#EFE6D5]/80">
-              Bienes Raíces • Tijuana, Baja California, México.
-            </p>
-            <p className="mt-2 font-semibold text-[#FCFBF8]">
-              Lic. Adriana Arroyo • Agente Profesional Inmobiliario Certificada
-            </p>
-            <p className="text-[#E6C26B]">Licencia Estatal Folio TIJ20260041</p>
           </div>
 
-          <div>
-            <p className="font-bold uppercase tracking-wider text-[#E6C26B] mb-2">
-              Marco Legal y Transparencia
-            </p>
-            <ul className="space-y-1.5 text-[#EFE6D5]/85">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setLegalModal('nom247')}
-                  className="underline hover:text-[#E6C26B] text-left"
-                >
-                  Carta de Derechos del Consumidor (NOM-247-SE-2021)
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setLegalModal('etica')}
-                  className="underline hover:text-[#E6C26B] text-left"
-                >
-                  Código de Ética Profesional Inmobiliario
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setLegalModal('privacidad')}
-                  className="underline hover:text-[#E6C26B] text-left"
-                >
-                  Aviso de Privacidad Integral (LFPDPPP)
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('directorio')}
-                  className="underline hover:text-[#E6C26B] text-left"
-                >
-                  Directorio de Notarías y Peritos
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('registro')}
-                  className="underline hover:text-[#E6C26B] text-left"
-                >
-                  CREAR CUENTA
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <p className="font-bold uppercase tracking-wider text-[#E6C26B] mb-2">
+          <div className="space-y-1">
+            <div className="font-semibold uppercase tracking-wider text-[#E6C26B]">
               Contacto Directo
-            </p>
-            <p>Teléfono / WhatsApp: 664 797 6755</p>
-            <p className="mt-1">Correo: lic.adrianainmobiliaria@gmail.com</p>
-            <button
-              type="button"
-              onClick={resetAllLocalData}
-              className="mt-3 inline-flex items-center gap-1 text-[11px] text-[#EFE6D5]/75 hover:text-[#E6C26B] underline"
-            >
-              <RotateCcw className="w-3 h-3" />
-              Restaurar datos iniciales en este navegador
-            </button>
-            <p className="mt-2 text-[#EFE6D5]/65">
-              © 2026 VISIÓN Inmobiliaria Tijuana. Todos los derechos reservados.
-            </p>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Phone className="w-3.5 h-3.5 text-[#C89D3C]" />
+              <span>664 797 6755</span>
+            </div>
+            <div className="flex items-center gap-1.5 text-[#DFD3BE]">
+              <Mail className="w-3.5 h-3.5 text-[#C89D3C]" />
+              <span>lic.adrianainmobiliaria@gmail.com</span>
+            </div>
+          </div>
+
+          <div className="md:text-right text-[#DFD3BE]/80">
+            © {new Date().getFullYear()} VISIÓN Inmobiliaria Tijuana.
           </div>
         </div>
       </footer>
-    </div>
-  );
-}
 
-// ============================================================================
-// FILA DE GESTIÓN DE CUENTA CON OJITO, ENVÍO WHATSAPP/CORREO Y ELIMINACIÓN
-// ============================================================================
-function AccountManagementRow({ acc, onSendTemp, onToggleStatus, onDelete }) {
-  const [showTemp, setShowTemp] = useState(false);
-
-  return (
-    <div className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#EFE6D5] flex flex-wrap items-center justify-between gap-4">
-      <div className="space-y-0.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-bold text-sm text-[#16324F]">{acc.name}</span>
-          <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#16324F] text-[#E6C26B]">
-            {acc.accountType}
-          </span>
-          <span
-            className={`text-[11px] font-bold px-2 py-0.5 rounded ${
-              acc.status === 'Activo'
-                ? 'bg-emerald-700 text-white'
-                : 'bg-amber-600 text-white'
-            }`}
+      {/* MODAL FICHA DE PROPIEDAD */}
+      {detailProperty && (
+        <div className="fixed inset-0 z-50 bg-[#0F243A]/70 flex items-center justify-center p-4">
+          <div
+            className="max-w-2xl w-full rounded-2xl border border-[#C89D3C] overflow-hidden max-h-[90vh] overflow-y-auto"
+            style={{ backgroundColor: PALETTE.cardSurface }}
           >
-            {acc.status}
-          </span>
-        </div>
+            <div className="relative h-56 bg-[#EFE6D5]">
+              <img
+                src={detailProperty.imagenes?.[0]}
+                alt={detailProperty.titulo}
+                className="w-full h-full object-cover"
+              />
+              <span className="absolute top-4 left-4 px-3 py-1 rounded-md text-xs font-bold bg-[#16324F] text-[#E6C26B]">
+                {detailProperty.estatus}
+              </span>
+              <button
+                type="button"
+                onClick={() => setDetailProperty(null)}
+                className="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#16324F] text-[#F7F3EB] flex items-center justify-center"
+                aria-label="Cerrar"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-        <p className="text-xs text-[#16324F]/80">
-          {acc.email} • {acc.phone}
-          {acc.license && acc.license !== 'No aplica / En trámite' ? ` • Lic: ${acc.license}` : ''}
-        </p>
+            <div className="p-6 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#C89D3C]">
+                  {detailProperty.id} • {detailProperty.operacion} • {detailProperty.tipo}
+                </span>
+                <span className="text-lg font-bold text-[#16324F]">
+                  ${formatMoney(detailProperty.precio, detailProperty.moneda)}{" "}
+                  {detailProperty.periodo}
+                </span>
+              </div>
 
-        {acc.colonies?.length > 0 && (
-          <p className="text-[11px] text-[#16324F]/75">
-            Colonias: {acc.colonies.join(', ')}
-            {acc.commissionPct ? ` • Comisión: ${acc.commissionPct}` : ''}
-            {acc.doorEnabled ? ' • DOOR' : ''}
-          </p>
-        )}
+              <h2 className="font-serif text-2xl font-bold text-[#16324F]">
+                {detailProperty.titulo}
+              </h2>
 
-        {acc.appraisalTypes?.length > 0 && (
-          <p className="text-[11px] text-[#16324F]/75">
-            Avalúos: {acc.appraisalTypes.join(', ')}
-          </p>
-        )}
+              <p className="text-sm text-[#13293D]">{detailProperty.descripcion}</p>
 
-        {acc.tempPassword && (
-          <div className="pt-1 flex items-center gap-2 text-xs">
-            <span className="font-semibold text-[#16324F]">Clave temporal:</span>
-            <code className="px-2 py-0.5 rounded bg-white border border-[#C89D3C]/50 font-mono">
-              {showTemp ? acc.tempPassword : '••••••••••'}
-            </code>
-            <button
-              type="button"
-              onClick={() => setShowTemp((s) => !s)}
-              className="text-[#16324F]/75 hover:text-[#16324F]"
-              title={showTemp ? 'Ocultar clave temporal' : 'Ver clave temporal'}
-            >
-              {showTemp ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-            </button>
+              {detailProperty.videoLinks?.length > 0 && (
+                <div className="p-3 rounded-xl bg-[#F7F3EB] border border-[#EFE6D5] text-xs space-y-1">
+                  <div className="font-bold text-[#16324F]">Videos publicados en canales:</div>
+                  {detailProperty.videoLinks.map((v, idx) => (
+                    <div key={`${v.url}-${idx}`}>
+                      <strong>{v.canal}:</strong>{" "}
+                      <a
+                        href={v.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline text-[#16324F]"
+                      >
+                        {v.url}
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {!isPublicView ? (
+                <div className="p-3 rounded-xl bg-[#EFE6D5] border border-[#C89D3C]/40 text-xs space-y-1">
+                  <div>
+                    <strong>Dirección exacta:</strong>{" "}
+                    {canViewPrivateField(detailProperty, "direccionExacta")
+                      ? detailProperty.datosPrivados?.direccionExacta
+                      : "Restringido"}
+                  </div>
+                  <div>
+                    <strong>Pin Google Maps:</strong>{" "}
+                    <a
+                      href={detailProperty.googleMapsPinUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline font-semibold"
+                    >
+                      {detailProperty.googleMapsPinUrl}
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-xs text-[#52657A]">
+                  Para recibir ubicación exacta y recorrido, comunícate al 664 797 6755 o inicia sesión.
+                </div>
+              )}
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={() => setDetailProperty(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#16324F] text-[#F7F3EB]"
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      {acc.accountType !== 'Directora' && (
-        <div className="flex flex-wrap gap-2 text-xs">
-          <button
-            type="button"
-            onClick={onToggleStatus}
-            className="px-3 py-1.5 rounded-lg bg-[#16324F] text-[#FCFBF8] font-semibold"
+      {/* MODAL INICIAR SESIÓN (NUNCA PRECARGA CREDENCIALES DE DIRECTORA) */}
+      {showLoginModal && (
+        <div className="fixed inset-0 z-50 bg-[#0F243A]/70 flex items-center justify-center p-4">
+          <div
+            className="max-w-md w-full rounded-2xl p-6 border border-[#C89D3C] space-y-4"
+            style={{ backgroundColor: PALETTE.cardSurface }}
           >
-            {acc.status === 'Activo' ? 'Suspender' : 'Aprobar / Activar'}
-          </button>
+            <div className="flex items-center justify-between border-b border-[#EFE6D5] pb-3">
+              <h2 className="font-serif text-xl font-bold text-[#16324F]">Iniciar Sesión</h2>
+              <button
+                type="button"
+                onClick={() => setShowLoginModal(false)}
+                className="w-8 h-8 rounded-lg bg-[#F7F3EB] flex items-center justify-center"
+                aria-label="Cerrar modal de inicio de sesión"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-          <button
-            type="button"
-            onClick={() => onSendTemp('whatsapp')}
-            className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-semibold flex items-center gap-1"
-          >
-            <KeyRound className="w-3.5 h-3.5" />
-            Clave + WhatsApp
-          </button>
+            {loginError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium">
+                {loginError}
+              </div>
+            )}
 
-          <button
-            type="button"
-            onClick={() => onSendTemp('email')}
-            className="px-3 py-1.5 rounded-lg border border-[#C89D3C] text-[#16324F] font-semibold flex items-center gap-1"
-          >
-            <Mail className="w-3.5 h-3.5" />
-            Clave + Correo
-          </button>
+            <form onSubmit={handleLoginSubmit} className="space-y-3 text-sm">
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Usuario
+                </label>
+                <input
+                  type="text"
+                  required
+                  autoComplete="username"
+                  value={loginForm.username}
+                  onChange={(e) => setLoginForm({ ...loginForm, username: e.target.value })}
+                  placeholder="Ingresa tu usuario"
+                  className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] px-3.5 py-2"
+                />
+              </div>
 
-          <button
-            type="button"
-            onClick={onDelete}
-            className="px-3 py-1.5 rounded-lg bg-rose-700 text-white font-semibold flex items-center gap-1"
-            title="Eliminar asesor para que vuelva a registrarse"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            Eliminar
-          </button>
+              <div>
+                <label className="block text-xs font-semibold text-[#16324F] mb-1">
+                  Contraseña
+                </label>
+                <div className="relative">
+                  <input
+                    type={showLoginPassword ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
+                    value={loginForm.password}
+                    onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                    placeholder="Ingresa tu contraseña"
+                    className="w-full rounded-xl bg-[#F7F3EB] border border-[#DFD3BE] pl-3.5 pr-10 py-2"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword((s) => !s)}
+                    className="absolute right-2.5 top-2 text-[#52657A]"
+                    aria-label="Mostrar u ocultar contraseña"
+                  >
+                    {showLoginPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-[#13293D] pt-1 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={loginForm.saveOnDevice}
+                  onChange={(e) =>
+                    setLoginForm({ ...loginForm, saveOnDevice: e.target.checked })
+                  }
+                />
+                <span>Guardar usuario y contraseña en este dispositivo</span>
+              </label>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl text-sm font-semibold bg-[#16324F] text-[#F7F3EB] hover:bg-[#0F243A]"
+              >
+                Entrar
+              </button>
+            </form>
+          </div>
         </div>
       )}
     </div>
