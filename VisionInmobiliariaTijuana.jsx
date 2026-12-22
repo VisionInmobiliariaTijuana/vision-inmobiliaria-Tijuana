@@ -50,11 +50,12 @@ const MAX_PROPERTY_IMAGES = 20;
 
 const PROPERTY_STATUS_OPTIONS = [
   'EN VENTA',
-  'DISPONIBLE',
+  'PROXIMAMENTE EN RENTA',
   'APARTADA',
   'EN PROCESO DE VENTA',
   'EN RENTA',
-  'VENDIDA / CERRADA'
+  'RENTADA',
+  'VENDIDA'
 ];
 
 // ============================================================================
