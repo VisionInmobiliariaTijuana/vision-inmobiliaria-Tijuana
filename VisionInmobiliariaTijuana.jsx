@@ -3021,7 +3021,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                 <form onSubmit={handleCaptureSubmit} className="mt-6 space-y-6">
                   <div className="p-4 rounded-xl bg-[#F7F3EB]/70 border border-[#EFE6D5]">
                     <h2 className="font-bold text-sm text-[#16324F] mb-3">
-                      1. Datos del Propietario
+1. Datos del Propietario
                     </h2>
                     <div className="grid sm:grid-cols-2 gap-3">
                       <input
@@ -3063,7 +3063,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
 
                   <div className="p-4 rounded-xl bg-[#F7F3EB]/70 border border-[#EFE6D5]">
                     <h2 className="font-bold text-sm text-[#16324F] mb-3">
-                      2. Tipo de Operación e Inmueble en Tijuana
+2. Tipo de Operación e Inmueble en Tijuana
                     </h2>
                     <div className="grid sm:grid-cols-2 gap-3">
                       <select
@@ -3108,7 +3108,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
 
                   <div className="p-4 rounded-xl bg-[#F7F3EB]/70 border border-[#EFE6D5]">
                     <h2 className="font-bold text-sm text-[#16324F] mb-3">
-                      3. Superficie y Expectativa Económica
+3. Superficie y Expectativa Económica
                     </h2>
                     <div className="grid sm:grid-cols-2 gap-3">
                       <input
@@ -3131,7 +3131,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
 
                   <div className="p-4 rounded-xl bg-[#F7F3EB]/70 border border-[#EFE6D5]">
                     <h2 className="font-bold text-sm text-[#16324F] mb-3">
-                      4. Estatus Legal Rápido (Infonavit / Crediterreno)
+4. Estatus Legal Rápido (Infonavit / Crediterreno)
                     </h2>
                     <div className="grid sm:grid-cols-3 gap-3">
                       <div>
@@ -5464,8 +5464,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
 
             {legalModal === 'nom247' && (
               <p>
-                En cumplimiento con la <strong>NOM-247-SE-2021</strong>, VISIÓN Inmobiliaria
-                Tijuana (Lic. Adriana Arroyo, Licencia Estatal Folio TIJ20260041) informa con
+                En cumplimiento con la <strong>NOM-247-SE-2021</strong>, RED VISIÓN Inmobilia informa con
                 veracidad precio, ubicación, características y estatus documental de cada inmueble o
                 terreno en Tijuana antes de recibir cualquier apartado o anticipo, garantizando el
                 derecho a elegir notaría y recibir información clara.
@@ -5587,15 +5586,15 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid sm:grid-cols-3 gap-6 text-xs">
           <div>
             <p className="font-serif font-bold text-base text-[#E6C26B]">
-              VISIÓN Inmobiliaria Tijuana
+              RED VISIÓN Inmobiliaria 
             </p>
             <p className="mt-1 text-[#EFE6D5]/80">
-              Bienes Raíces • Tijuana, Baja California, México.
+              Bienes Raíces •Sede Tijuana, Baja California, México.
             </p>
             <p className="mt-2 font-semibold text-[#FCFBF8]">
-              Lic. Adriana Arroyo • Agente Profesional Inmobiliario Certificada
+              
             </p>
-            <p className="text-[#E6C26B]">Licencia Estatal Folio TIJ20260041</p>
+            <p className="text-[#E6C26B]"
           </div>
 
           <div>
@@ -5732,7 +5731,7 @@ function AccountManagementRow({ acc, onSendTemp, onToggleStatus, onDelete }) {
           <div className="pt-1 flex items-center gap-2 text-xs">
             <span className="font-semibold text-[#16324F]">Clave temporal:</span>
             <code className="px-2 py-0.5 rounded bg-white border border-[#C89D3C]/50 font-mono">
-              {showTemp ? acc.tempPassword : '••••••••••'}
+              {showTemp ? acc.tempPassword : ''}
             </code>
             <button
               type="button"
