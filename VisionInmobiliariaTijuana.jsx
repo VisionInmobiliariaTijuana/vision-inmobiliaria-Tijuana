@@ -19,6 +19,7 @@ import {
   Phone,
   X,
   ChevronRight,
+  ChevronLeft,
   Copy,
   Check,
   Trash2,
@@ -30,13 +31,171 @@ import {
   Scale,
   RotateCcw,
   KeyRound,
-  Layers
+  Layers,
+  Image as ImageIcon,
+  Star,
+  Link2
 } from 'lucide-react';
 
 // ============================================================================
-// CLAVE DE PERSISTENCIA LOCAL (LOCALSTORAGE)
+// PERSISTENCIA LOCAL (INDEXEDDB + MIGRACIÓN DESDE LOCALSTORAGE)
 // ============================================================================
 const STORAGE_KEY = 'vision_inmobiliaria_tijuana_v1';
+const IDB_NAME = 'vision_inmobiliaria_tijuana_db';
+const IDB_STORE = 'app_state';
+const IDB_RECORD_KEY = 'state_v1';
+const MAX_PROPERTY_IMAGES = 20;
+
+function openVisionDB() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB no disponible'));
+      return;
+    }
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function readStateFromIDB() {
+  try {
+    const db = await openVisionDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const store = tx.objectStore(IDB_STORE);
+      const req = store.get(IDB_RECORD_KEY);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function writeStateToIDB(state) {
+  try {
+    const db = await openVisionDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      store.put(state, IDB_RECORD_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // Ignorar errores de cuota o entorno restringido
+  }
+}
+
+async function clearStateInIDB() {
+  try {
+    const db = await openVisionDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      store.delete(IDB_RECORD_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // Ignorar
+  }
+}
+
+function readLegacyLocalStorageState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// COMPRESIÓN Y REDIMENSIONADO DE IMÁGENES EN CLIENTE (MÁX. 1600PX, JPEG)
+// ============================================================================
+function compressImageFile(file, maxDimension = 1600, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Error al leer archivo'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Formato de imagen no compatible'));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxDimension || height > maxDimension) {
+          if (width >= height) {
+            height = Math.round((height * maxDimension) / width);
+            width = maxDimension;
+          } else {
+            width = Math.round((width * maxDimension) / height);
+            height = maxDimension;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(reader.result));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL('image/jpeg', quality);
+        resolve(compressed);
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function isValidImageUrl(url) {
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function normalizePropertyImages(prop) {
+  const rawList = Array.isArray(prop.images) && prop.images.length > 0
+    ? prop.images
+    : prop.image
+    ? [prop.image]
+    : [];
+  const cleaned = rawList.filter(Boolean).slice(0, MAX_PROPERTY_IMAGES);
+  const coverIndex =
+    typeof prop.coverIndex === 'number' && prop.coverIndex >= 0 && prop.coverIndex < cleaned.length
+      ? prop.coverIndex
+      : 0;
+  return {
+    images: cleaned,
+    coverIndex,
+    image: cleaned[coverIndex] || prop.image || ''
+  };
+}
+
+function hydratePropertiesList(list) {
+  return (list || []).map((prop) => {
+    const norm = normalizePropertyImages(prop);
+    return {
+      ...prop,
+      images: norm.images,
+      coverIndex: norm.coverIndex,
+      image: norm.image
+    };
+  });
+}
 
 // ============================================================================
 // LOGOTIPO OFICIAL DORADO METÁLICO 24K (VISIÓN INMOBILIARIA TIJUANA)
@@ -132,6 +291,203 @@ function PasswordField({
 }
 
 // ============================================================================
+// GESTOR REUTILIZABLE DE GALERÍA (SUBIDA + URL + COMPRESIÓN + PORTADA + BORRAR)
+// ============================================================================
+function PropertyImageManager({
+  images = [],
+  coverIndex = 0,
+  onChange,
+  maxImages = MAX_PROPERTY_IMAGES,
+  title = 'Galería de imágenes (máx. 20)'
+}) {
+  const [urlInput, setUrlInput] = useState('');
+  const [statusMsg, setStatusMsg] = useState('');
+  const [processing, setProcessing] = useState(false);
+
+  const safeImages = Array.isArray(images) ? images : [];
+  const remaining = Math.max(0, maxImages - safeImages.length);
+
+  const handleFilesChange = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+
+    if (remaining <= 0) {
+      setStatusMsg(`Ya alcanzaste el límite de ${maxImages} imágenes en esta propiedad.`);
+      return;
+    }
+
+    const selected = files.slice(0, remaining);
+    if (files.length > remaining) {
+      setStatusMsg(
+        `Solo se agregaron ${remaining} foto(s) para respetar el límite de ${maxImages} imágenes.`
+      );
+    } else {
+      setStatusMsg('');
+    }
+
+    setProcessing(true);
+    try {
+      const compressedList = [];
+      for (const file of selected) {
+        if (!file.type.startsWith('image/')) continue;
+        const compressed = await compressImageFile(file);
+        compressedList.push(compressed);
+      }
+      if (compressedList.length > 0) {
+        const nextImages = [...safeImages, ...compressedList].slice(0, maxImages);
+        onChange({ images: nextImages, coverIndex });
+      }
+    } catch {
+      setStatusMsg('No se pudo procesar alguna de las imágenes seleccionadas.');
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const handleAddUrl = () => {
+    const cleanUrl = urlInput.trim();
+    if (!cleanUrl) return;
+    if (remaining <= 0) {
+      setStatusMsg(`Ya alcanzaste el límite de ${maxImages} imágenes en esta propiedad.`);
+      return;
+    }
+    if (!isValidImageUrl(cleanUrl)) {
+      setStatusMsg('Ingresa un enlace válido que comience con http:// o https://');
+      return;
+    }
+    const nextImages = [...safeImages, cleanUrl].slice(0, maxImages);
+    onChange({ images: nextImages, coverIndex });
+    setUrlInput('');
+    setStatusMsg('');
+  };
+
+  const handleSetCover = (idx) => {
+    onChange({ images: safeImages, coverIndex: idx });
+  };
+
+  const handleRemoveImage = (idx) => {
+    const nextImages = safeImages.filter((_, i) => i !== idx);
+    let nextCover = coverIndex;
+    if (nextImages.length === 0) {
+      nextCover = 0;
+    } else if (idx === coverIndex) {
+      nextCover = 0;
+    } else if (idx < coverIndex) {
+      nextCover = Math.max(0, coverIndex - 1);
+    }
+    onChange({ images: nextImages, coverIndex: nextCover });
+  };
+
+  return (
+    <div className="p-3.5 rounded-xl bg-[#F7F3EB] border border-[#C89D3C]/50 space-y-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-bold text-[#16324F] flex items-center gap-1.5">
+          <ImageIcon className="w-4 h-4 text-[#C89D3C]" />
+          {title}
+        </span>
+        <span className="px-2 py-0.5 rounded bg-[#16324F] text-[#E6C26B] font-semibold">
+          {safeImages.length} / {maxImages} fotos
+        </span>
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-2">
+        <label className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-dashed border-[#C89D3C] bg-white cursor-pointer font-semibold text-[#16324F] hover:bg-[#EFE6D5]/60">
+          <Upload className="w-4 h-4 text-[#9E7621]" />
+          {processing ? 'Comprimiendo...' : 'Subir fotos (PC / Celular)'}
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            disabled={processing || remaining <= 0}
+            onChange={handleFilesChange}
+            className="hidden"
+          />
+        </label>
+
+        <div className="flex items-center gap-1.5">
+          <div className="relative flex-1">
+            <Link2 className="w-3.5 h-3.5 text-[#16324F]/50 absolute left-2.5 top-2.5" />
+            <input
+              type="url"
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAddUrl();
+                }
+              }}
+              placeholder="Pegar enlace de imagen (https://...)"
+              className="w-full rounded-lg border border-[#C89D3C]/40 bg-white pl-8 pr-2.5 py-2 text-xs"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={remaining <= 0}
+            onClick={handleAddUrl}
+            className="px-3 py-2 rounded-lg bg-[#16324F] text-[#E6C26B] font-semibold disabled:opacity-50"
+          >
+            Agregar
+          </button>
+        </div>
+      </div>
+
+      {statusMsg && <p className="text-[11px] font-semibold text-amber-800">{statusMsg}</p>}
+
+      {safeImages.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5 pt-1">
+          {safeImages.map((imgUrl, idx) => {
+            const isCover = idx === coverIndex;
+            return (
+              <div
+                key={`${idx}-${imgUrl.slice(0, 24)}`}
+                className={`relative rounded-lg overflow-hidden border bg-white aspect-video group ${
+                  isCover ? 'border-2 border-[#C89D3C] ring-2 ring-[#C89D3C]/30' : 'border-[#EFE6D5]'
+                }`}
+              >
+                <img
+                  src={imgUrl}
+                  alt={`Foto ${idx + 1}`}
+                  className="w-full h-full object-cover"
+                />
+                {isCover && (
+                  <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#16324F] text-[#E6C26B] text-[10px] font-bold flex items-center gap-0.5">
+                    <Star className="w-2.5 h-2.5 fill-current" />
+                    Portada
+                  </span>
+                )}
+                <div className="absolute inset-x-0 bottom-0 p-1 bg-black/65 flex items-center justify-between gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleSetCover(idx)}
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                      isCover
+                        ? 'bg-[#C89D3C] text-[#16324F]'
+                        : 'bg-white/90 text-[#16324F] hover:bg-[#E6C26B]'
+                    }`}
+                  >
+                    {isCover ? 'Activa' : 'Portada'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveImage(idx)}
+                    className="p-1 rounded bg-rose-700 text-white hover:bg-rose-800"
+                    title="Eliminar foto"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
 // OPCIONES DE TIPOS DE AVALÚO PARA PERITOS
 // ============================================================================
 const APPRAISAL_TYPES = [
@@ -179,7 +535,7 @@ const SALE_PROCESS_STAGES = [
 // ============================================================================
 // DATOS INICIALES
 // ============================================================================
-const INITIAL_PROPERTIES = [
+const INITIAL_PROPERTIES = hydratePropertiesList([
   {
     id: 'PROP-001',
     title: 'Terreno Habitacional Urbanizado — Calle 7 #7614, Col. El Pípila',
@@ -191,7 +547,8 @@ const INITIAL_PROPERTIES = [
     cadastralKey: 'PP-007-7614-01',
     realFolio: 'FR-TIJ-984320',
     partida: 'Partida 4512-B Tomo 88',
-    boundaries: 'Norte: 10.00 m con Calle 7 | Sur: 10.00 m con Lote 19 | Oriente: 20.00 m con Lote 14 | Poniente: 20.00 m con Lote 12',
+    boundaries:
+      'Norte: 10.00 m con Calle 7 | Sur: 10.00 m con Lote 19 | Oriente: 20.00 m con Lote 14 | Poniente: 20.00 m con Lote 12',
     processStage: 'Apartado',
     infonavitStage: 'Verificación de Polígono y Dictamen Técnico',
     processFlags: {
@@ -206,7 +563,17 @@ const INITIAL_PROPERTIES = [
       infonavitActivo: true
     },
     visibility: {
-      publicFields: ['title', 'operation', 'type', 'zone', 'colony', 'price', 'landArea', 'description', 'mapsUrl'],
+      publicFields: [
+        'title',
+        'operation',
+        'type',
+        'zone',
+        'colony',
+        'price',
+        'landArea',
+        'description',
+        'mapsUrl'
+      ],
       advisorFields: ['address', 'cadastralKey', 'processStage', 'infonavitStage', 'processFlags'],
       directorOnlyFields: ['realFolio', 'partida', 'boundaries', 'advisorId']
     },
@@ -223,6 +590,10 @@ const INITIAL_PROPERTIES = [
     advisorName: 'Lic. Adriana Arroyo',
     coords: { x: 68, y: 48 },
     mapsUrl: 'https://maps.app.goo.gl/5V3fkCXksGM9Nx5P8?g_st=ac',
+    coverIndex: 0,
+    images: [
+      'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80'
+    ],
     image:
       'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80',
     description:
@@ -249,7 +620,8 @@ const INITIAL_PROPERTIES = [
     cadastralKey: 'CB-042-0412-09',
     realFolio: 'FR-TIJ-772190',
     partida: 'Partida 9910-A Tomo 104',
-    boundaries: 'Norte: 8.50 m con Privada del Sol | Sur: 8.50 m con Área Verde | Oriente: 16.00 m con Casa 410 | Poniente: 16.00 m con Casa 414',
+    boundaries:
+      'Norte: 8.50 m con Privada del Sol | Sur: 8.50 m con Área Verde | Oriente: 16.00 m con Casa 410 | Poniente: 16.00 m con Casa 414',
     processStage: 'Contrato de Promesa',
     infonavitStage: 'Avalúo Infonavit Asignado',
     processFlags: {
@@ -264,7 +636,20 @@ const INITIAL_PROPERTIES = [
       infonavitActivo: true
     },
     visibility: {
-      publicFields: ['title', 'operation', 'type', 'zone', 'colony', 'price', 'landArea', 'buildArea', 'bedrooms', 'bathrooms', 'description', 'mapsUrl'],
+      publicFields: [
+        'title',
+        'operation',
+        'type',
+        'zone',
+        'colony',
+        'price',
+        'landArea',
+        'buildArea',
+        'bedrooms',
+        'bathrooms',
+        'description',
+        'mapsUrl'
+      ],
       advisorFields: ['address', 'cadastralKey', 'processStage', 'infonavitStage', 'processFlags'],
       directorOnlyFields: ['realFolio', 'partida', 'boundaries', 'advisorId']
     },
@@ -281,6 +666,10 @@ const INITIAL_PROPERTIES = [
     advisorName: 'Lic. Adriana Arroyo',
     coords: { x: 64, y: 42 },
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Casa+Blanca+Tijuana+Baja+California',
+    coverIndex: 0,
+    images: [
+      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80'
+    ],
     image:
       'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80',
     description:
@@ -306,7 +695,8 @@ const INITIAL_PROPERTIES = [
     cadastralKey: 'FL-011-0108-03',
     realFolio: 'FR-TIJ-551094',
     partida: 'Partida 3102-C Tomo 61',
-    boundaries: 'Norte: 8.00 m con Av. Principal | Sur: 8.00 m con Lote 5 | Oriente: 15.00 m con Casa 106 | Poniente: 15.00 m con Casa 110',
+    boundaries:
+      'Norte: 8.00 m con Av. Principal | Sur: 8.00 m con Lote 5 | Oriente: 15.00 m con Casa 106 | Poniente: 15.00 m con Casa 110',
     processStage: 'Apartado',
     infonavitStage: 'Integración de Expediente',
     processFlags: {
@@ -321,7 +711,20 @@ const INITIAL_PROPERTIES = [
       infonavitActivo: false
     },
     visibility: {
-      publicFields: ['title', 'operation', 'type', 'zone', 'colony', 'price', 'landArea', 'buildArea', 'bedrooms', 'bathrooms', 'description', 'mapsUrl'],
+      publicFields: [
+        'title',
+        'operation',
+        'type',
+        'zone',
+        'colony',
+        'price',
+        'landArea',
+        'buildArea',
+        'bedrooms',
+        'bathrooms',
+        'description',
+        'mapsUrl'
+      ],
       advisorFields: ['address', 'cadastralKey', 'processStage', 'infonavitStage', 'processFlags'],
       directorOnlyFields: ['realFolio', 'partida', 'boundaries', 'advisorId']
     },
@@ -338,6 +741,10 @@ const INITIAL_PROPERTIES = [
     advisorName: 'Carlos Méndez',
     coords: { x: 80, y: 63 },
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=El+Florido+Tijuana+Baja+California',
+    coverIndex: 0,
+    images: [
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80'
+    ],
     image:
       'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80',
     description:
@@ -363,7 +770,8 @@ const INITIAL_PROPERTIES = [
     cadastralKey: 'CH-003-0230-14',
     realFolio: 'FR-TIJ-339180',
     partida: 'Partida 7781-D Tomo 92',
-    boundaries: 'Norte: 10.00 m con Calle Sonora | Sur: 10.00 m con Lote 8 | Oriente: 20.00 m con Residencia 228 | Poniente: 20.00 m con Residencia 232',
+    boundaries:
+      'Norte: 10.00 m con Calle Sonora | Sur: 10.00 m con Lote 8 | Oriente: 20.00 m con Residencia 228 | Poniente: 20.00 m con Residencia 232',
     processStage: 'Escrituración / Notaría',
     infonavitStage: 'No aplica (Renta)',
     processFlags: {
@@ -378,7 +786,20 @@ const INITIAL_PROPERTIES = [
       infonavitActivo: false
     },
     visibility: {
-      publicFields: ['title', 'operation', 'type', 'zone', 'colony', 'price', 'landArea', 'buildArea', 'bedrooms', 'bathrooms', 'description', 'mapsUrl'],
+      publicFields: [
+        'title',
+        'operation',
+        'type',
+        'zone',
+        'colony',
+        'price',
+        'landArea',
+        'buildArea',
+        'bedrooms',
+        'bathrooms',
+        'description',
+        'mapsUrl'
+      ],
       advisorFields: ['address', 'cadastralKey', 'processStage', 'infonavitStage', 'processFlags'],
       directorOnlyFields: ['realFolio', 'partida', 'boundaries', 'advisorId']
     },
@@ -395,6 +816,10 @@ const INITIAL_PROPERTIES = [
     advisorName: 'Lic. Adriana Arroyo',
     coords: { x: 45, y: 46 },
     mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Chapultepec+Tijuana+Baja+California',
+    coverIndex: 0,
+    images: [
+      'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=900&q=80'
+    ],
     image:
       'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=900&q=80',
     description:
@@ -409,7 +834,7 @@ const INITIAL_PROPERTIES = [
       habitabilidadYEcotecnologias: false
     }
   }
-];
+]);
 
 const INITIAL_ACCOUNTS = [
   {
@@ -729,24 +1154,14 @@ function formatMoney(amount, currency = 'MXN') {
   }).format(Number(amount) || 0);
 }
 
-function loadInitialState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-}
-
 // ============================================================================
 // COMPONENTE PRINCIPAL
 // ============================================================================
 export default function App() {
-  const saved = useMemo(() => loadInitialState(), []);
+  const [dbHydrated, setDbHydrated] = useState(false);
 
   const [activeTab, setActiveTab] = useState('catalogo');
-  const [legalModal, setLegalModal] = useState(null); // 'nom247' | 'etica' | 'privacidad' | null
+  const [legalModal, setLegalModal] = useState(null);
 
   // Estado de sesión RBAC (nunca precarga usuario/contraseña de directora)
   const [currentUser, setCurrentUser] = useState(null);
@@ -756,39 +1171,72 @@ export default function App() {
   const [rememberDeviceUser, setRememberDeviceUser] = useState(false);
   const [loginError, setLoginError] = useState('');
 
-  // Datos principales persistidos en localStorage
-  const [properties, setProperties] = useState(saved?.properties || INITIAL_PROPERTIES);
-  const [accounts, setAccounts] = useState(saved?.accounts || INITIAL_ACCOUNTS);
-  const [leads, setLeads] = useState(saved?.leads || INITIAL_LEADS);
-  const [captures, setCaptures] = useState(saved?.captures || INITIAL_CAPTURES);
-  const [notaries, setNotaries] = useState(saved?.notaries || INITIAL_NOTARIES);
-  const [appraisers, setAppraisers] = useState(saved?.appraisers || INITIAL_APPRAISERS);
-  const [contractTemplates, setContractTemplates] = useState(
-    saved?.contractTemplates || INITIAL_CONTRACT_TEMPLATES
-  );
+  // Datos principales persistidos en IndexedDB
+  const [properties, setProperties] = useState(INITIAL_PROPERTIES);
+  const [accounts, setAccounts] = useState(INITIAL_ACCOUNTS);
+  const [leads, setLeads] = useState(INITIAL_LEADS);
+  const [captures, setCaptures] = useState(INITIAL_CAPTURES);
+  const [notaries, setNotaries] = useState(INITIAL_NOTARIES);
+  const [appraisers, setAppraisers] = useState(INITIAL_APPRAISERS);
+  const [contractTemplates, setContractTemplates] = useState(INITIAL_CONTRACT_TEMPLATES);
 
-  // Sincronización automática a localStorage
+  // Hidratación inicial desde IndexedDB (con migración única desde localStorage)
   useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          properties,
-          accounts,
-          leads,
-          captures,
-          notaries,
-          appraisers,
-          contractTemplates
-        })
-      );
-    } catch {
-      // Ignorar si excede cuota
-    }
-  }, [properties, accounts, leads, captures, notaries, appraisers, contractTemplates]);
+    let active = true;
+    (async () => {
+      const idbState = await readStateFromIDB();
+      const source = idbState || readLegacyLocalStorageState();
+      if (!active) return;
 
-  // Al abrir INICIAR SESIÓN, solo precarga correo si el usuario marcó "Recordar en este dispositivo"
-  // y NUNCA precarga la contraseña de directora
+      if (source) {
+        if (source.properties) setProperties(hydratePropertiesList(source.properties));
+        if (source.accounts) setAccounts(source.accounts);
+        if (source.leads) setLeads(source.leads);
+        if (source.captures) setCaptures(source.captures);
+        if (source.notaries) setNotaries(source.notaries);
+        if (source.appraisers) setAppraisers(source.appraisers);
+        if (source.contractTemplates) setContractTemplates(source.contractTemplates);
+
+        if (!idbState) {
+          await writeStateToIDB({
+            ...source,
+            properties: hydratePropertiesList(source.properties || INITIAL_PROPERTIES)
+          });
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch {}
+        }
+      }
+      setDbHydrated(true);
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Sincronización automática a IndexedDB
+  useEffect(() => {
+    if (!dbHydrated) return;
+    writeStateToIDB({
+      properties,
+      accounts,
+      leads,
+      captures,
+      notaries,
+      appraisers,
+      contractTemplates
+    });
+  }, [
+    dbHydrated,
+    properties,
+    accounts,
+    leads,
+    captures,
+    notaries,
+    appraisers,
+    contractTemplates
+  ]);
+
   const openLoginModal = () => {
     setLoginError('');
     setLoginPassword('');
@@ -823,6 +1271,7 @@ export default function App() {
   const [selectedPinId, setSelectedPinId] = useState('PROP-001');
   const [hoveredPropId, setHoveredPropId] = useState(null);
   const [selectedPropertyDetail, setSelectedPropertyDetail] = useState(null);
+  const [detailPhotoIdx, setDetailPhotoIdx] = useState(0);
 
   // Agente Virtual 24/7 VIVI
   const [viviOpen, setViviOpen] = useState(false);
@@ -847,7 +1296,7 @@ export default function App() {
   // Sub-pestaña interna del CRM
   const [crmTab, setCrmTab] = useState('inventario');
 
-  // Estado Agregar Nueva Propiedad en Inventario
+  // Estado Agregar Nueva Propiedad en Inventario (incluye imágenes máx. 20)
   const [showNewPropForm, setShowNewPropForm] = useState(false);
   const [newPropForm, setNewPropForm] = useState({
     title: '',
@@ -874,7 +1323,17 @@ export default function App() {
       infonavitActivo: true
     },
     visibility: {
-      publicFields: ['title', 'operation', 'type', 'zone', 'colony', 'price', 'landArea', 'description', 'mapsUrl'],
+      publicFields: [
+        'title',
+        'operation',
+        'type',
+        'zone',
+        'colony',
+        'price',
+        'landArea',
+        'description',
+        'mapsUrl'
+      ],
       advisorFields: ['address', 'cadastralKey', 'processStage', 'infonavitStage', 'processFlags'],
       directorOnlyFields: ['realFolio', 'partida', 'boundaries', 'advisorId']
     },
@@ -886,7 +1345,9 @@ export default function App() {
     bedrooms: 0,
     bathrooms: 0,
     mapsUrl: 'https://maps.app.goo.gl/5V3fkCXksGM9Nx5P8?g_st=ac',
-    description: ''
+    description: '',
+    images: [],
+    coverIndex: 0
   });
 
   // Estado Pre-calificador MUO Infonavit 2026
@@ -908,7 +1369,7 @@ export default function App() {
   const [sofiPropertyId, setSofiPropertyId] = useState('PROP-001');
   const [copiedKey, setCopiedKey] = useState('');
 
-  // Estado Contratos (carga/reemplazo + vista previa editable en tiempo real)
+  // Estado Contratos
   const [contractForm, setContractForm] = useState({
     docType: 'Contrato de Intermediación Inmobiliaria (NOM-247-SE-2021)',
     propertyId: 'PROP-001',
@@ -932,7 +1393,6 @@ export default function App() {
   });
   const [contractUploadNotice, setContractUploadNotice] = useState('');
 
-  // Sincronizar campos editables del contrato cuando cambia la propiedad seleccionada
   useEffect(() => {
     const p = properties.find((item) => item.id === contractForm.propertyId) || properties[0];
     if (p) {
@@ -967,7 +1427,7 @@ export default function App() {
   });
   const [captureSent, setCaptureSent] = useState(false);
 
-  // Formulario CREAR CUENTA (Asesor, Colaborador, Agente Profesional, Perito, etc.)
+  // Formulario CREAR CUENTA
   const [accountTypeReg, setAccountTypeReg] = useState('Asesor');
   const [regForm, setRegForm] = useState({
     name: '',
@@ -991,7 +1451,7 @@ export default function App() {
   const [regError, setRegError] = useState('');
   const [regSent, setRegSent] = useState(false);
 
-  // Formulario rápido para agregar Notaría o Perito en el directorio
+  // Directorio Notarías y Peritos
   const [newNotary, setNewNotary] = useState({
     name: '',
     notary: '',
@@ -1009,7 +1469,19 @@ export default function App() {
     appraisalTypes: []
   });
 
-  // Propiedades filtradas (incluye filtro por proximidad cuando se mueve/hace zoom en el mapa)
+  // Mantener modal de detalle sincronizado si se editan fotos en inventario
+  const detailProperty = useMemo(() => {
+    if (!selectedPropertyDetail) return null;
+    return properties.find((p) => p.id === selectedPropertyDetail.id) || selectedPropertyDetail;
+  }, [selectedPropertyDetail, properties]);
+
+  const openPropertyDetail = (prop) => {
+    const norm = normalizePropertyImages(prop);
+    setSelectedPropertyDetail(prop);
+    setDetailPhotoIdx(norm.coverIndex);
+  };
+
+  // Propiedades filtradas
   const filteredProperties = useMemo(() => {
     return properties
       .filter((p) => {
@@ -1030,7 +1502,6 @@ export default function App() {
           if (!match) return false;
         }
         if (searchOnMapMove && (Math.abs(mapPan.x) > 55 || Math.abs(mapPan.y) > 55)) {
-          // Simula filtrado al desplazar el encuadre del mapa
           const shiftedX = p.coords.x + mapPan.x * 0.25;
           const shiftedY = p.coords.y + mapPan.y * 0.25;
           if (shiftedX < 10 || shiftedX > 92 || shiftedY < 10 || shiftedY > 92) return false;
@@ -1114,7 +1585,6 @@ export default function App() {
     };
   }, [muoForm]);
 
-  // Motor SOFI
   const sofiSelectedProperty = properties.find((p) => p.id === sofiPropertyId) || properties[0];
 
   const sofiContent = useMemo(() => {
@@ -1138,7 +1608,6 @@ export default function App() {
     };
   }, [sofiSelectedProperty]);
 
-  // Texto renderizado en tiempo real del contrato con datos editables
   const renderedContractText = useMemo(() => {
     const tpl =
       contractTemplates[contractForm.docType]?.body ||
@@ -1192,7 +1661,6 @@ export default function App() {
         setLoginError('Ingresa tu contraseña de Directora.');
         return;
       }
-      // Nunca guardamos usuario/contraseña de directora como predeterminado para otros dispositivos
       try {
         localStorage.removeItem(`${STORAGE_KEY}_remembered_email`);
       } catch {}
@@ -1349,9 +1817,41 @@ export default function App() {
     );
   };
 
+  const canEditPropertyImages = (prop) =>
+    currentUser?.accountType === 'Directora' || currentUser?.id === prop.advisorId;
+
+  const handleUpdatePropertyGallery = (propId, { images, coverIndex }) => {
+    setProperties((prev) =>
+      prev.map((p) => {
+        if (p.id !== propId) return p;
+        const norm = normalizePropertyImages({ ...p, images, coverIndex });
+        return {
+          ...p,
+          images: norm.images,
+          coverIndex: norm.coverIndex,
+          image: norm.image
+        };
+      })
+    );
+  };
+
   const handleCreateProperty = (e) => {
     e.preventDefault();
     const isLand = newPropForm.type === 'Terreno';
+    const fallbackImg = isLand
+      ? 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80'
+      : 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80';
+
+    const rawImages =
+      newPropForm.images && newPropForm.images.length > 0
+        ? newPropForm.images.slice(0, MAX_PROPERTY_IMAGES)
+        : [fallbackImg];
+    const norm = normalizePropertyImages({
+      images: rawImages,
+      coverIndex: newPropForm.coverIndex,
+      image: fallbackImg
+    });
+
     const created = {
       id: `PROP-${String(properties.length + 1).padStart(3, '0')}`,
       title:
@@ -1385,9 +1885,9 @@ export default function App() {
       mapsUrl:
         newPropForm.mapsUrl ||
         'https://www.google.com/maps/search/?api=1&query=Tijuana+Baja+California',
-      image: isLand
-        ? 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80'
-        : 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80',
+      images: norm.images,
+      coverIndex: norm.coverIndex,
+      image: norm.image,
       description:
         newPropForm.description ||
         'Inmueble registrado en VISIÓN Inmobiliaria Tijuana con expediente en seguimiento.',
@@ -1412,6 +1912,19 @@ export default function App() {
           }
     };
     setProperties((prev) => [created, ...prev]);
+    setNewPropForm((prev) => ({
+      ...prev,
+      title: '',
+      colony: '',
+      address: '',
+      cadastralKey: '',
+      realFolio: '',
+      partida: '',
+      boundaries: '',
+      description: '',
+      images: [],
+      coverIndex: 0
+    }));
     setShowNewPropForm(false);
   };
 
@@ -1428,6 +1941,8 @@ export default function App() {
 
   const approveCaptureToInventory = (cap) => {
     const isLand = cap.type === 'Terreno';
+    const fallbackImg =
+      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=900&q=80';
     const newProp = {
       id: `PROP-00${properties.length + 1}`,
       title: `${cap.type} en ${cap.operation} — ${cap.colony}`,
@@ -1454,7 +1969,17 @@ export default function App() {
         infonavitActivo: isLand
       },
       visibility: {
-        publicFields: ['title', 'operation', 'type', 'zone', 'colony', 'price', 'landArea', 'description', 'mapsUrl'],
+        publicFields: [
+          'title',
+          'operation',
+          'type',
+          'zone',
+          'colony',
+          'price',
+          'landArea',
+          'description',
+          'mapsUrl'
+        ],
         advisorFields: ['address', 'cadastralKey', 'processStage', 'infonavitStage', 'processFlags'],
         directorOnlyFields: ['realFolio', 'partida', 'boundaries', 'advisorId']
       },
@@ -1470,9 +1995,11 @@ export default function App() {
       advisorId: 'DIR-01',
       advisorName: 'Lic. Adriana Arroyo',
       coords: { x: 58, y: 52 },
-      mapsUrl: cap.mapsUrl || 'https://www.google.com/maps/search/?api=1&query=Tijuana+Baja+California',
-      image:
-        'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=900&q=80',
+      mapsUrl:
+        cap.mapsUrl || 'https://www.google.com/maps/search/?api=1&query=Tijuana+Baja+California',
+      images: [fallbackImg],
+      coverIndex: 0,
+      image: fallbackImg,
       description: cap.notes || 'Inmueble captado directamente desde portal web.',
       checklistType: isLand ? 'Terreno' : 'Vivienda',
       checklist: isLand
@@ -1499,7 +2026,6 @@ export default function App() {
     setCrmTab('inventario');
   };
 
-  // Registro CREAR CUENTA (sin contraseña precargada, con validaciones por rol)
   const handleCreateAccountSubmit = (e) => {
     e.preventDefault();
     setRegError('');
@@ -1556,7 +2082,6 @@ export default function App() {
     setRegSent(true);
   };
 
-  // Generar contraseña temporal y disparar envío por WhatsApp o Correo
   const generateTempPasswordForAccount = (accId, channel = 'whatsapp') => {
     const tempPass = `VIS-${Math.random().toString(36).slice(2, 6).toUpperCase()}#${Math.floor(
       10 + Math.random() * 89
@@ -1591,7 +2116,6 @@ export default function App() {
     setAccounts((prev) => prev.filter((a) => a.id !== accId));
   };
 
-  // Carga y reemplazo de plantillas de contrato (.docx, .pdf, .html, .txt)
   const handleContractFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1602,7 +2126,6 @@ export default function App() {
       if (['txt', 'html', 'htm', 'md'].includes(ext)) {
         extractedText = await file.text();
       } else {
-        // Para .docx o .pdf en navegador sin librería externa, intentamos leer texto legible o generar plantilla base vinculada al archivo cargado
         const rawText = await file.text().catch(() => '');
         const printable = rawText.replace(/[^\x20-\x7E\n\r\táéíóúÁÉÍÓÚñÑüÜ]/g, ' ').trim();
         extractedText =
@@ -1635,8 +2158,11 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
     e.target.value = '';
   };
 
-  const resetAllLocalData = () => {
-    localStorage.removeItem(STORAGE_KEY);
+  const resetAllLocalData = async () => {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {}
+    await clearStateInIDB();
     setProperties(INITIAL_PROPERTIES);
     setAccounts(INITIAL_ACCOUNTS);
     setLeads(INITIAL_LEADS);
@@ -1656,9 +2182,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
       ? leads
       : leads.filter((l) => l.advisorId === currentUser?.id);
 
-  // ============================================================================
-  // RENDERIZADO DE CAMPOS DE PROPIEDAD SEGÚN NIVEL DE VISIBILIDAD
-  // ============================================================================
   const renderPropertySensitiveInfo = (prop) => {
     const isDirector = currentUser?.accountType === 'Directora';
     const isAdvisor = Boolean(currentUser) && !isDirector;
@@ -1753,9 +2276,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F3EB] text-[#16324F]">
-      {/* ====================================================================
-          ENCABEZADO LIMPIO: SOLO LOGOTIPO + VISIÓN INMOBILIARIA TIJUANA
-      ==================================================================== */}
+      {/* ENCABEZADO */}
       <header className="sticky top-0 z-40 bg-[#16324F] text-[#FCFBF8] border-b-2 border-[#C89D3C] shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
           <button
@@ -1862,11 +2383,9 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
         </div>
       </header>
 
-      {/* ====================================================================
-          CONTENIDO PRINCIPAL POR PESTAÑA
-      ==================================================================== */}
+      {/* CONTENIDO PRINCIPAL */}
       <main className="flex-1">
-        {/* VISTA 1: CATÁLOGO + MAPA ESTILO CENTURY 21 */}
+        {/* VISTA 1: CATÁLOGO + MAPA */}
         {activeTab === 'catalogo' && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
             <div className="mb-5 flex flex-col md:flex-row md:items-end justify-between gap-3">
@@ -2002,11 +2521,11 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               </div>
             </div>
 
-            {/* Vista dividida Lista + Mapa Interactivo estilo Century 21 */}
             <div className={`grid grid-cols-1 ${showMap ? 'lg:grid-cols-12' : ''} gap-6`}>
               <div className={showMap ? 'lg:col-span-7 space-y-4' : 'grid md:grid-cols-2 gap-4'}>
                 {filteredProperties.map((prop) => {
                   const check = evaluatePropertyChecklist(prop);
+                  const norm = normalizePropertyImages(prop);
                   const isHighlighted = hoveredPropId === prop.id || selectedPinId === prop.id;
                   return (
                     <article
@@ -2021,7 +2540,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                     >
                       <div className="relative sm:w-64 h-52 sm:h-auto shrink-0">
                         <img
-                          src={prop.image}
+                          src={norm.image}
                           alt={prop.title}
                           className="w-full h-full object-cover"
                         />
@@ -2036,6 +2555,13 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                         >
                           {prop.status}
                         </span>
+
+                        {norm.images.length > 1 && (
+                          <span className="absolute top-3 right-3 px-2 py-0.5 rounded bg-black/70 text-[#E6C26B] text-[10px] font-bold flex items-center gap-1">
+                            <ImageIcon className="w-3 h-3" />
+                            {norm.images.length} fotos
+                          </span>
+                        )}
 
                         <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1">
                           {prop.hasReel && (
@@ -2102,7 +2628,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
 
                         <div className="mt-4 flex flex-wrap items-center gap-2">
                           <button
-                            onClick={() => setSelectedPropertyDetail(prop)}
+                            onClick={() => openPropertyDetail(prop)}
                             className="px-3.5 py-1.5 rounded-lg bg-[#16324F] text-[#FCFBF8] text-xs font-semibold hover:bg-[#1f446b] transition"
                           >
                             Ver Ficha Completa
@@ -2130,7 +2656,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                 })}
               </div>
 
-              {/* Mapa Interactivo con Arrastre, Zoom, "Buscar al mover el mapa" y Tarjeta Flotante */}
               {showMap && (
                 <div className="lg:col-span-5">
                   <div className="sticky top-24 bg-white rounded-xl border border-[#C89D3C]/60 shadow-sm overflow-hidden h-[560px] flex flex-col">
@@ -2147,7 +2672,9 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          onClick={() => setMapZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))}
+                          onClick={() =>
+                            setMapZoom((z) => Math.min(1.6, Number((z + 0.15).toFixed(2))))
+                          }
                           className="px-2 py-0.5 rounded border border-slate-300 font-bold hover:bg-slate-100"
                           title="Acercar"
                         >
@@ -2155,7 +2682,9 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                         </button>
                         <button
                           type="button"
-                          onClick={() => setMapZoom((z) => Math.max(0.85, Number((z - 0.15).toFixed(2))))}
+                          onClick={() =>
+                            setMapZoom((z) => Math.max(0.85, Number((z - 0.15).toFixed(2))))
+                          }
                           className="px-2 py-0.5 rounded border border-slate-300 font-bold hover:bg-slate-100"
                           title="Alejar"
                         >
@@ -2290,7 +2819,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                       {activePinProperty && (
                         <div className="absolute bottom-3 left-3 right-3 bg-white/95 backdrop-blur rounded-xl p-3 border border-slate-200 shadow-lg flex items-center gap-3">
                           <img
-                            src={activePinProperty.image}
+                            src={normalizePropertyImages(activePinProperty).image}
                             alt={activePinProperty.title}
                             className="w-16 h-16 rounded-lg object-cover shrink-0"
                           />
@@ -2303,7 +2832,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                             </p>
                             <div className="flex items-center gap-3 mt-1.5">
                               <button
-                                onClick={() => setSelectedPropertyDetail(activePinProperty)}
+                                onClick={() => openPropertyDetail(activePinProperty)}
                                 className="text-[11px] font-semibold text-[#16324F] underline"
                               >
                                 Ver ficha
@@ -2544,7 +3073,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
           </div>
         )}
 
-        {/* VISTA 3: BLOG TIJUANA & VLOG SIN ROSTRO */}
+        {/* VISTA 3: BLOG TIJUANA */}
         {activeTab === 'blog' && (
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -2611,7 +3140,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               </h1>
             </div>
 
-            {/* Notarías */}
             <section className="bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-2xl p-6 space-y-4">
               <h2 className="text-lg font-bold text-[#16324F] flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-[#C89D3C]" />
@@ -2698,7 +3226,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               </form>
             </section>
 
-            {/* Peritos */}
             <section className="bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-2xl p-6 space-y-4">
               <h2 className="text-lg font-bold text-[#16324F] flex items-center gap-2">
                 <Scale className="w-5 h-5 text-[#C89D3C]" />
@@ -2831,7 +3358,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
           </div>
         )}
 
-        {/* VISTA 5: CREAR CUENTA (ASESOR, COLABORADOR, AGENTE PROFESIONAL, PERITO, ETC.) */}
+        {/* VISTA 5: CREAR CUENTA */}
         {activeTab === 'registro' && (
           <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
             <div className="bg-[#FCFBF8] border border-[#C89D3C]/60 rounded-2xl p-6 sm:p-8 shadow-sm">
@@ -2906,7 +3433,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                     </select>
                   </div>
 
-                  {/* Datos base para Asesor, Colaborador, Agente Profesional y Perito */}
                   <div className="grid sm:grid-cols-2 gap-3">
                     <input
                       required
@@ -2939,7 +3465,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                     />
                   </div>
 
-                  {/* Experiencia, automóvil y licencia automotriz */}
                   {[
                     'Asesor',
                     'Colaborador Inmobiliario',
@@ -3006,7 +3531,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                     </div>
                   )}
 
-                  {/* Campos adicionales para Colaborador, Agente Profesional y Perito */}
                   {[
                     'Colaborador Inmobiliario',
                     'Agente Profesional Inmobiliario',
@@ -3069,7 +3593,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                     </div>
                   )}
 
-                  {/* Requisitos obligatorios y certificaciones para Agente Profesional Inmobiliario */}
                   {accountTypeReg === 'Agente Profesional Inmobiliario' && (
                     <div className="p-4 rounded-xl bg-amber-50/80 border border-[#C89D3C] space-y-3">
                       <div>
@@ -3115,7 +3638,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                     </div>
                   )}
 
-                  {/* Tipos de avalúos para Perito */}
                   {accountTypeReg === 'Perito' && (
                     <div className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#C89D3C]/50 space-y-2.5">
                       <p className="text-xs font-bold text-[#16324F]">
@@ -3150,7 +3672,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                     </div>
                   )}
 
-                  {/* Contraseña limpia con ojito (sin valor automático) */}
                   <div>
                     <label className="block text-xs font-semibold mb-1">
                       Crea tu contraseña personal (mínimo 8 caracteres) *
@@ -3220,7 +3741,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               </div>
             </div>
 
-            {/* SUBMÓDULO CRM 1: INVENTARIO + ALTA COMPLETA + PROCESO VENTA + VISIBILIDAD */}
+            {/* SUBMÓDULO CRM 1: INVENTARIO + ALTA + EDICIÓN DE GALERÍA (MÁX. 20) */}
             {crmTab === 'inventario' && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -3230,7 +3751,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                     </h2>
                     <p className="text-xs text-[#16324F]/75">
                       {currentUser.accountType === 'Directora'
-                        ? 'Vista global: agrega propiedades, dicta estatus del proceso de venta y define qué ve Público, Asesor o solo Directora.'
+                        ? 'Vista global: agrega propiedades (hasta 20 fotos), edita galerías, elige portada y define visibilidad.'
                         : 'Mostrando propiedades de tu cartera según permisos asignados.'}
                     </p>
                   </div>
@@ -3305,6 +3826,16 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                         className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
                       />
                     </div>
+
+                    <PropertyImageManager
+                      images={newPropForm.images}
+                      coverIndex={newPropForm.coverIndex}
+                      maxImages={MAX_PROPERTY_IMAGES}
+                      title="Imágenes de la nueva propiedad (sube o pega enlaces, máx. 20)"
+                      onChange={({ images, coverIndex }) =>
+                        setNewPropForm((prev) => ({ ...prev, images, coverIndex }))
+                      }
+                    />
 
                     <div className="grid sm:grid-cols-3 gap-3">
                       <input
@@ -3416,6 +3947,8 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
 
                 {visibleCrmProperties.map((prop) => {
                   const check = evaluatePropertyChecklist(prop);
+                  const norm = normalizePropertyImages(prop);
+                  const canEditImgs = canEditPropertyImages(prop);
                   const checklistLabels =
                     prop.checklistType === 'Terreno'
                       ? {
@@ -3517,7 +4050,25 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                         </div>
                       </div>
 
-                      {/* Datos registrales, proceso de venta e INFONAVIT */}
+                      {/* Editor de Galería de Imágenes (Directora o Asesor asignado) */}
+                      {canEditImgs ? (
+                        <PropertyImageManager
+                          images={norm.images}
+                          coverIndex={norm.coverIndex}
+                          maxImages={MAX_PROPERTY_IMAGES}
+                          title={`Imágenes de ${prop.id} (Portada, borrar o agregar, máx. 20)`}
+                          onChange={(nextGallery) =>
+                            handleUpdatePropertyGallery(prop.id, nextGallery)
+                          }
+                        />
+                      ) : (
+                        <div className="p-3 rounded-lg bg-[#F7F3EB] border border-[#EFE6D5] text-xs text-[#16324F]/75">
+                          Galería: {norm.images.length} foto(s) • Solo la Directora o el asesor
+                          asignado ({prop.advisorName}) pueden editar imágenes.
+                        </div>
+                      )}
+
+                      {/* Datos registrales */}
                       <div className="grid sm:grid-cols-4 gap-2 text-xs">
                         <div>
                           <label className="block font-semibold mb-0.5">Clave Catastral</label>
@@ -3602,7 +4153,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                         />
                       </div>
 
-                      {/* Estatus puntuales del proceso de venta */}
                       <div className="flex flex-wrap gap-2 text-xs">
                         {[
                           ['apartado', 'Apartado'],
@@ -3629,7 +4179,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                         ))}
                       </div>
 
-                      {/* Selector de visibilidad por rol para Directora */}
                       {currentUser.accountType === 'Directora' && (
                         <div className="p-3 rounded-xl bg-[#F7F3EB] border border-[#C89D3C]/40 text-xs">
                           <p className="font-bold text-[#16324F] mb-2 flex items-center gap-1.5">
@@ -3674,7 +4223,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                         </div>
                       )}
 
-                      {/* Checklist documental */}
                       <div className="grid sm:grid-cols-2 gap-2">
                         {Object.entries(checklistLabels).map(([key, labelText]) => {
                           const checked = Boolean(prop.checklist[key]);
@@ -3704,7 +4252,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               </div>
             )}
 
-            {/* SUBMÓDULO CRM 2: PRE-CALIFICADOR COMPRADORES MUO INFONAVIT 2026 */}
+            {/* SUBMÓDULO CRM 2: PRE-CALIFICADOR MUO */}
             {crmTab === 'precalificador' && (
               <div className="grid lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-7 bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-xl p-6 shadow-sm">
@@ -3910,7 +4458,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               </div>
             )}
 
-            {/* SUBMÓDULO CRM 3: BANDEJA OMNICANAL DE LEADS */}
+            {/* SUBMÓDULO CRM 3: LEADS */}
             {crmTab === 'leads' && (
               <div className="space-y-3">
                 <h2 className="text-lg font-bold text-[#16324F]">
@@ -3952,7 +4500,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               </div>
             )}
 
-            {/* SUBMÓDULO CRM 4: CAPTACIONES DE PROPIETARIOS */}
+            {/* SUBMÓDULO CRM 4: CAPTACIONES */}
             {crmTab === 'captaciones' && currentUser.accountType === 'Directora' && (
               <div className="space-y-3">
                 <h2 className="text-lg font-bold text-[#16324F]">
@@ -3989,7 +4537,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               </div>
             )}
 
-            {/* SUBMÓDULO CRM 5: MOTOR IA "SOFI" */}
+            {/* SUBMÓDULO CRM 5: SOFI */}
             {crmTab === 'sofi' && sofiContent && (
               <div className="bg-[#FCFBF8] border border-[#C89D3C]/60 rounded-xl p-6 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -4075,7 +4623,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               </div>
             )}
 
-            {/* SUBMÓDULO CRM 6: CONTRATOS (CARGA/REEMPLAZO + VISTA PREVIA EDITABLE) */}
+            {/* SUBMÓDULO CRM 6: CONTRATOS */}
             {crmTab === 'contratos' && (
               <div className="grid lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-5 bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-xl p-5 space-y-3 text-xs">
@@ -4104,7 +4652,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                     </p>
                   </div>
 
-                  {/* Cargar y reemplazar contrato (.docx, .pdf, .html, .txt) */}
                   <label className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-dashed border-[#C89D3C] bg-[#F7F3EB] cursor-pointer font-semibold text-[#16324F] hover:bg-[#EFE6D5]">
                     <Upload className="w-4 h-4 text-[#9E7621]" />
                     Cargar y reemplazar contrato (.docx, .pdf, .html, .txt)
@@ -4282,7 +4829,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                   </div>
                 </div>
 
-                {/* Vista Previa Editable en Tiempo Real */}
                 <div className="lg:col-span-7 bg-white border border-[#C89D3C]/60 rounded-xl p-6 text-xs leading-relaxed text-slate-800 flex flex-col justify-between">
                   <div>
                     <div className="border-b border-slate-200 pb-3 mb-3 flex flex-wrap justify-between items-center gap-2">
@@ -4315,7 +4861,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               </div>
             )}
 
-            {/* SUBMÓDULO CRM 7: EQUIPO, APROBACIÓN, ENVÍO CLAVE TEMPORAL, OJITO Y ELIMINAR */}
+            {/* SUBMÓDULO CRM 7: EQUIPO */}
             {crmTab === 'equipo' && currentUser.accountType === 'Directora' && (
               <div className="bg-[#FCFBF8] border border-[#C89D3C]/60 rounded-xl p-6 space-y-4">
                 <div>
@@ -4357,88 +4903,144 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
         )}
       </main>
 
-      {/* ====================================================================
-          MODAL DE FICHA COMPLETA DE PROPIEDAD
-      ==================================================================== */}
-      {selectedPropertyDetail && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="text-xs font-bold uppercase text-[#9E7621]">
-                  {selectedPropertyDetail.status} • {selectedPropertyDetail.type} en{' '}
-                  {selectedPropertyDetail.operation}
-                </span>
-                <h2 className="text-xl font-serif font-bold text-[#16324F] mt-1">
-                  {selectedPropertyDetail.title}
-                </h2>
+      {/* MODAL DE FICHA COMPLETA CON GALERÍA DE TODAS LAS FOTOS */}
+      {detailProperty && (() => {
+        const norm = normalizePropertyImages(detailProperty);
+        const gallery = norm.images.length > 0 ? norm.images : [detailProperty.image];
+        const currentIdx = Math.min(detailPhotoIdx, gallery.length - 1);
+        const activePhoto = gallery[currentIdx];
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="text-xs font-bold uppercase text-[#9E7621]">
+                    {detailProperty.status} • {detailProperty.type} en{' '}
+                    {detailProperty.operation}
+                  </span>
+                  <h2 className="text-xl font-serif font-bold text-[#16324F] mt-1">
+                    {detailProperty.title}
+                  </h2>
+                </div>
+                <button
+                  onClick={() => setSelectedPropertyDetail(null)}
+                  className="p-1.5 rounded-lg hover:bg-[#EFE6D5]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-              <button
-                onClick={() => setSelectedPropertyDetail(null)}
-                className="p-1.5 rounded-lg hover:bg-[#EFE6D5]"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
 
-            <img
-              src={selectedPropertyDetail.image}
-              alt={selectedPropertyDetail.title}
-              className="w-full h-60 object-cover rounded-xl mt-4"
-            />
+              <div className="relative mt-4 rounded-xl overflow-hidden bg-black/5">
+                <img
+                  src={activePhoto}
+                  alt={`${detailProperty.title} — foto ${currentIdx + 1}`}
+                  className="w-full h-64 sm:h-72 object-cover"
+                />
+                {gallery.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDetailPhotoIdx((i) => (i - 1 + gallery.length) % gallery.length)
+                      }
+                      aria-label="Foto anterior"
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/60 text-white hover:bg-black/80"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDetailPhotoIdx((i) => (i + 1) % gallery.length)}
+                      aria-label="Foto siguiente"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/60 text-white hover:bg-black/80"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                    <span className="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/70 text-[#E6C26B] text-xs font-bold">
+                      {currentIdx + 1} / {gallery.length}
+                    </span>
+                  </>
+                )}
+              </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-2xl font-bold text-[#16324F]">
-                {formatMoney(selectedPropertyDetail.price, selectedPropertyDetail.currency)}
+              {gallery.length > 1 && (
+                <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1">
+                  {gallery.map((photoUrl, idx) => (
+                    <button
+                      key={`${idx}-${photoUrl.slice(0, 20)}`}
+                      type="button"
+                      onClick={() => setDetailPhotoIdx(idx)}
+                      className={`relative w-16 h-12 rounded-lg overflow-hidden shrink-0 border-2 ${
+                        idx === currentIdx ? 'border-[#C89D3C]' : 'border-transparent opacity-70'
+                      }`}
+                    >
+                      <img
+                        src={photoUrl}
+                        alt={`Miniatura ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                      {idx === norm.coverIndex && (
+                        <span className="absolute top-0.5 left-0.5 px-1 rounded bg-[#16324F] text-[#E6C26B] text-[9px] font-bold">
+                          Portada
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-2xl font-bold text-[#16324F]">
+                  {formatMoney(detailProperty.price, detailProperty.currency)}
+                </p>
+                <a
+                  href={detailProperty.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 rounded-lg bg-[#16324F] text-[#E6C26B] text-xs font-semibold flex items-center gap-1.5"
+                >
+                  <MapPin className="w-4 h-4" />
+                  Abrir ubicación en Google Maps
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+
+              <p className="text-sm text-[#16324F]/85 mt-3 leading-relaxed">
+                {detailProperty.description}
               </p>
-              <a
-                href={selectedPropertyDetail.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-4 py-2 rounded-lg bg-[#16324F] text-[#E6C26B] text-xs font-semibold flex items-center gap-1.5"
-              >
-                <MapPin className="w-4 h-4" />
-                Abrir ubicación en Google Maps
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </div>
 
-            <p className="text-sm text-[#16324F]/85 mt-3 leading-relaxed">
-              {selectedPropertyDetail.description}
-            </p>
+              {renderPropertySensitiveInfo(detailProperty)}
 
-            {renderPropertySensitiveInfo(selectedPropertyDetail)}
-
-            <div className="mt-5 p-4 rounded-xl bg-[#F7F3EB] border border-[#C89D3C]/50 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold uppercase text-[#9E7621]">
-                  Atención Profesional Certificada
-                </p>
-                <p className="font-bold text-sm text-[#16324F]">
-                  Lic. Adriana Arroyo • Licencia Estatal TIJ20260041
-                </p>
-                <p className="text-xs text-[#16324F]/80">
-                  Tel / WhatsApp: 664 797 6755 • lic.adrianainmobiliaria@gmail.com
-                </p>
+              <div className="mt-5 p-4 rounded-xl bg-[#F7F3EB] border border-[#C89D3C]/50 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase text-[#9E7621]">
+                    Atención Profesional Certificada
+                  </p>
+                  <p className="font-bold text-sm text-[#16324F]">
+                    Lic. Adriana Arroyo • Licencia Estatal TIJ20260041
+                  </p>
+                  <p className="text-xs text-[#16324F]/80">
+                    Tel / WhatsApp: 664 797 6755 • lic.adrianainmobiliaria@gmail.com
+                  </p>
+                </div>
+                <a
+                  href={`https://wa.me/526647976755?text=${encodeURIComponent(
+                    `Hola Lic. Adriana Arroyo, me interesa la propiedad: ${detailProperty.title}`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold"
+                >
+                  Agendar Visita por WhatsApp
+                </a>
               </div>
-              <a
-                href={`https://wa.me/526647976755?text=${encodeURIComponent(
-                  `Hola Lic. Adriana Arroyo, me interesa la propiedad: ${selectedPropertyDetail.title}`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold"
-              >
-                Agendar Visita por WhatsApp
-              </a>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
-      {/* ====================================================================
-          MODAL INICIO DE SESIÓN CRM (LIMPIO, SIN CREDENCIALES DE DIRECTORA)
-      ==================================================================== */}
+      {/* MODAL INICIO DE SESIÓN CRM */}
       {showLoginModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl max-w-md w-full p-6 shadow-2xl">
@@ -4494,9 +5096,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
         </div>
       )}
 
-      {/* ====================================================================
-          MODAL MARCO LEGAL Y TRANSPARENCIA (FUNCIONAL)
-      ==================================================================== */}
+      {/* MODAL MARCO LEGAL */}
       {legalModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-3 text-xs leading-relaxed">
@@ -4549,9 +5149,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
         </div>
       )}
 
-      {/* ====================================================================
-          WIDGET FLOTANTE AGENTE INTELIGENTE 24/7 "VIVI"
-      ==================================================================== */}
+      {/* WIDGET VIVI 24/7 */}
       <div className="fixed bottom-5 right-5 z-40">
         {viviOpen ? (
           <div className="w-80 sm:w-96 bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
@@ -4634,9 +5232,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
         )}
       </div>
 
-      {/* ====================================================================
-          PIE DE PÁGINA CON LIGAS LEGALES FUNCIONALES
-      ==================================================================== */}
+      {/* PIE DE PÁGINA */}
       <footer className="bg-[#16324F] text-[#EFE6D5] border-t-2 border-[#C89D3C] mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid sm:grid-cols-3 gap-6 text-xs">
           <div>
@@ -4730,7 +5326,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
 }
 
 // ============================================================================
-// FILA DE GESTIÓN DE CUENTA CON OJITO, ENVÍO WHATSAPP/CORREO Y ELIMINACIÓN
+// FILA DE GESTIÓN DE CUENTA
 // ============================================================================
 function AccountManagementRow({ acc, onSendTemp, onToggleStatus, onDelete }) {
   const [showTemp, setShowTemp] = useState(false);
