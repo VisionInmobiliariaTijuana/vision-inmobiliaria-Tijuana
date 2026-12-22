@@ -34,16 +34,18 @@ import {
   Layers,
   Image as ImageIcon,
   Star,
-  Link2
+  Link2,
+  Percent,
+  Filter
 } from 'lucide-react';
 
 // ============================================================================
 // PERSISTENCIA LOCAL (INDEXEDDB + MIGRACIÓN DESDE LOCALSTORAGE)
 // ============================================================================
-const STORAGE_KEY = 'vision_inmobiliaria_tijuana_v1';
+const STORAGE_KEY = 'vision_inmobiliaria_tijuana_v2';
 const IDB_NAME = 'vision_inmobiliaria_tijuana_db';
 const IDB_STORE = 'app_state';
-const IDB_RECORD_KEY = 'state_v1';
+const IDB_RECORD_KEY = 'state_v2';
 const MAX_PROPERTY_IMAGES = 20;
 
 const PROPERTY_STATUS_OPTIONS = [
@@ -54,6 +56,27 @@ const PROPERTY_STATUS_OPTIONS = [
   'EN RENTA',
   'VENDIDA / CERRADA'
 ];
+
+// ============================================================================
+// HASH DE CONTRASEÑA EN CLIENTE (SIN TEXTO PLANO)
+// ============================================================================
+async function hashPassword(plainText) {
+  const clean = String(plainText || '');
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const data = new TextEncoder().encode(`vision_tj_salt_v2:${clean}`);
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    const hex = Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    return `sha256:${hex}`;
+  }
+  let h = 2166136261;
+  for (let i = 0; i < clean.length; i++) {
+    h ^= clean.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `fnv:${(h >>> 0).toString(16)}`;
+}
 
 function openVisionDB() {
   return new Promise((resolve, reject) => {
@@ -209,13 +232,23 @@ function normalizePropertyImages(prop) {
 function hydratePropertiesList(list) {
   return (list || []).map((prop) => {
     const norm = normalizePropertyImages(prop);
+    const pct = Number(prop.sharedCommissionPct || 0);
     return {
       ...prop,
       images: norm.images,
       coverIndex: norm.coverIndex,
-      image: norm.image
+      image: norm.image,
+      isShared: typeof prop.isShared === 'boolean' ? prop.isShared : pct > 0,
+      sharedCommissionPct: Number.isFinite(pct) ? pct : 0
     };
   });
+}
+
+function calcSharedCommissionAmount(price, pct) {
+  const p = Number(price) || 0;
+  const r = Number(pct) || 0;
+  if (p <= 0 || r <= 0) return 0;
+  return Math.round((p * r) / 100);
 }
 
 // ============================================================================
@@ -277,7 +310,7 @@ const VisionLogo = ({ className = 'w-12 h-12' }) => (
 );
 
 // ============================================================================
-// COMPONENTE REUTILIZABLE DE CAMPO CONTRASEÑA CON OJITO
+// COMPONENTE REUTILIZABLE DE CAMPO CONTRASEÑA CON OJITO Y AUTOCOMPLETAR
 // ============================================================================
 function PasswordField({
   value,
@@ -285,13 +318,19 @@ function PasswordField({
   placeholder = 'Contraseña',
   required = false,
   minLength,
+  id,
+  name = 'password',
+  autoComplete = 'current-password',
   className = ''
 }) {
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
       <input
+        id={id}
+        name={name}
         type={visible ? 'text' : 'password'}
+        autoComplete={autoComplete}
         required={required}
         minLength={minLength}
         value={value}
@@ -554,7 +593,7 @@ const SALE_PROCESS_STAGES = [
 ];
 
 // ============================================================================
-// DATOS INICIALES
+// DATOS INICIALES (SIN CONTRASEÑAS PREGUARDADAS)
 // ============================================================================
 const INITIAL_PROPERTIES = hydratePropertiesList([
   {
@@ -572,6 +611,8 @@ const INITIAL_PROPERTIES = hydratePropertiesList([
       'Norte: 10.00 m con Calle 7 | Sur: 10.00 m con Lote 19 | Oriente: 20.00 m con Lote 14 | Poniente: 20.00 m con Lote 12',
     processStage: 'Apartado',
     infonavitStage: 'Verificación de Polígono y Dictamen Técnico',
+    isShared: true,
+    sharedCommissionPct: 2.5,
     processFlags: {
       apartado: true,
       contratoPromesa: false,
@@ -645,6 +686,8 @@ const INITIAL_PROPERTIES = hydratePropertiesList([
       'Norte: 8.50 m con Privada del Sol | Sur: 8.50 m con Área Verde | Oriente: 16.00 m con Casa 410 | Poniente: 16.00 m con Casa 414',
     processStage: 'Contrato de Promesa',
     infonavitStage: 'Avalúo Infonavit Asignado',
+    isShared: true,
+    sharedCommissionPct: 2,
     processFlags: {
       apartado: true,
       contratoPromesa: true,
@@ -720,6 +763,8 @@ const INITIAL_PROPERTIES = hydratePropertiesList([
       'Norte: 8.00 m con Av. Principal | Sur: 8.00 m con Lote 5 | Oriente: 15.00 m con Casa 106 | Poniente: 15.00 m con Casa 110',
     processStage: 'Apartado',
     infonavitStage: 'Integración de Expediente',
+    isShared: false,
+    sharedCommissionPct: 0,
     processFlags: {
       apartado: true,
       contratoPromesa: false,
@@ -795,6 +840,8 @@ const INITIAL_PROPERTIES = hydratePropertiesList([
       'Norte: 10.00 m con Calle Sonora | Sur: 10.00 m con Lote 8 | Oriente: 20.00 m con Residencia 228 | Poniente: 20.00 m con Residencia 232',
     processStage: 'Escrituración / Notaría',
     infonavitStage: 'No aplica (Renta)',
+    isShared: false,
+    sharedCommissionPct: 0,
     processFlags: {
       apartado: true,
       contratoPromesa: true,
@@ -871,15 +918,13 @@ const INITIAL_ACCOUNTS = [
     hasCar: true,
     driverLicense: 'Vigente B.C.',
     colonies: ['Casa Blanca', 'Las Torres', 'El Pípila', 'Chapultepec', 'Zona Río', 'El Florido'],
-    sharedProperties: '',
-    commissionPct: '5%',
-    doorEnabled: true,
+    shareCommission: 'SÍ',
     infonavitCert: 'EC0903.02 / Asesor Certificado',
     otherCerts: 'Agente Profesional Inmobiliario Certificado TIJ20260041',
     appraisalTypes: ['Comercial', 'INFONAVIT'],
     status: 'Activo',
     tempPassword: '',
-    passwordHash: 'sha256:8f94e2c1...directora',
+    passwordHash: '',
     permissions: {
       publishDirect: true,
       changeCriticalStatus: true,
@@ -900,15 +945,13 @@ const INITIAL_ACCOUNTS = [
     hasCar: true,
     driverLicense: 'Licencia Automovilista B.C.',
     colonies: ['El Florido', 'Mariano Matamoros'],
-    sharedProperties: '',
-    commissionPct: '3%',
-    doorEnabled: false,
+    shareCommission: 'SÍ',
     infonavitCert: 'En proceso EC0903.02',
     otherCerts: '',
     appraisalTypes: [],
     status: 'Activo',
     tempPassword: '',
-    passwordHash: 'sha256:4a11b7d9...asesor',
+    passwordHash: '',
     permissions: {
       publishDirect: false,
       changeCriticalStatus: false,
@@ -929,15 +972,13 @@ const INITIAL_ACCOUNTS = [
     hasCar: true,
     driverLicense: 'Vigente',
     colonies: ['Zona Río', 'Chapultepec'],
-    sharedProperties: '',
-    commissionPct: '3%',
-    doorEnabled: false,
+    shareCommission: 'NO',
     infonavitCert: '',
     otherCerts: '',
     appraisalTypes: [],
     status: 'Pendiente de aprobación',
     tempPassword: '',
-    passwordHash: 'sha256:9c03d8e2...pendiente',
+    passwordHash: '',
     permissions: {
       publishDirect: false,
       changeCriticalStatus: false,
@@ -1197,12 +1238,11 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('catalogo');
   const [legalModal, setLegalModal] = useState(null);
 
-  // Estado de sesión RBAC (nunca precarga usuario/contraseña de directora)
+  // Estado de sesión RBAC
   const [currentUser, setCurrentUser] = useState(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
-  const [rememberDeviceUser, setRememberDeviceUser] = useState(false);
   const [loginError, setLoginError] = useState('');
 
   // Datos principales persistidos en IndexedDB
@@ -1214,7 +1254,7 @@ export default function App() {
   const [appraisers, setAppraisers] = useState(INITIAL_APPRAISERS);
   const [contractTemplates, setContractTemplates] = useState(INITIAL_CONTRACT_TEMPLATES);
 
-  // Hidratación inicial desde IndexedDB (con migración única desde localStorage)
+  // Hidratación inicial desde IndexedDB
   useEffect(() => {
     let active = true;
     (async () => {
@@ -1273,19 +1313,6 @@ export default function App() {
 
   const openLoginModal = () => {
     setLoginError('');
-    setLoginPassword('');
-    try {
-      const remembered = localStorage.getItem(`${STORAGE_KEY}_remembered_email`) || '';
-      if (remembered && remembered.toLowerCase() !== 'lic.adrianainmobiliaria@gmail.com') {
-        setLoginEmail(remembered);
-        setRememberDeviceUser(true);
-      } else {
-        setLoginEmail('');
-        setRememberDeviceUser(false);
-      }
-    } catch {
-      setLoginEmail('');
-    }
     setShowLoginModal(true);
   };
 
@@ -1327,10 +1354,11 @@ export default function App() {
   ]);
   const [viviInput, setViviInput] = useState('');
 
-  // Sub-pestaña interna del CRM
+  // Sub-pestaña interna del CRM y filtro de propiedades compartidas
   const [crmTab, setCrmTab] = useState('inventario');
+  const [crmSharedFilter, setCrmSharedFilter] = useState('todas'); // 'todas' | 'compartidas' | 'privadas'
 
-  // Estado Agregar Nueva Propiedad en Inventario (incluye imágenes máx. 20 y mapsUrl individual)
+  // Estado Agregar Nueva Propiedad en Inventario
   const [showNewPropForm, setShowNewPropForm] = useState(false);
   const [newPropForm, setNewPropForm] = useState({
     title: '',
@@ -1345,6 +1373,8 @@ export default function App() {
     boundaries: '',
     processStage: 'Apartado',
     infonavitStage: 'Verificación de Polígono y Dictamen Técnico',
+    isShared: true,
+    sharedCommissionPct: 2.5,
     processFlags: {
       apartado: false,
       contratoPromesa: false,
@@ -1461,7 +1491,7 @@ export default function App() {
   });
   const [captureSent, setCaptureSent] = useState(false);
 
-  // Formulario CREAR CUENTA
+  // Formulario CREAR CUENTA (sin contraseña preguardada, solo SÍ / NO en compartir comisión)
   const [accountTypeReg, setAccountTypeReg] = useState('Asesor');
   const [regForm, setRegForm] = useState({
     name: '',
@@ -1473,9 +1503,7 @@ export default function App() {
     hasCar: 'Sí',
     driverLicense: '',
     coloniesText: '',
-    sharedProperties: '',
-    commissionPct: '',
-    doorEnabled: false,
+    shareCommission: 'SÍ',
     license: '',
     infonavitCert: '',
     otherCerts: '',
@@ -1503,7 +1531,6 @@ export default function App() {
     appraisalTypes: []
   });
 
-  // Mantener modal de detalle sincronizado si se editan fotos/estatus/mapa en inventario
   const detailProperty = useMemo(() => {
     if (!selectedPropertyDetail) return null;
     return properties.find((p) => p.id === selectedPropertyDetail.id) || selectedPropertyDetail;
@@ -1515,7 +1542,7 @@ export default function App() {
     setDetailPhotoIdx(norm.coverIndex);
   };
 
-  // Propiedades filtradas
+  // Propiedades filtradas en catálogo público
   const filteredProperties = useMemo(() => {
     return properties
       .filter((p) => {
@@ -1684,24 +1711,15 @@ export default function App() {
     setTimeout(() => setCopiedKey(''), 2000);
   };
 
-  const handleLoginSubmit = (e) => {
+  // Inicio de sesión validando contraseña real contra hash almacenado
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setLoginError('');
     const cleanEmail = loginEmail.toLowerCase().trim();
+    const cleanPass = loginPassword;
 
-    if (cleanEmail === 'lic.adrianainmobiliaria@gmail.com') {
-      const directorAcc = accounts.find((a) => a.accountType === 'Directora') || INITIAL_ACCOUNTS[0];
-      if (!loginPassword || loginPassword.length < 6) {
-        setLoginError('Ingresa tu contraseña de Directora.');
-        return;
-      }
-      try {
-        localStorage.removeItem(`${STORAGE_KEY}_remembered_email`);
-      } catch {}
-      setCurrentUser(directorAcc);
-      setShowLoginModal(false);
-      setLoginPassword('');
-      setActiveTab('crm');
+    if (!cleanEmail || !cleanPass) {
+      setLoginError('Ingresa tu correo y contraseña.');
       return;
     }
 
@@ -1715,17 +1733,31 @@ export default function App() {
       return;
     }
 
-    try {
-      if (rememberDeviceUser) {
-        localStorage.setItem(`${STORAGE_KEY}_remembered_email`, cleanEmail);
-      } else {
-        localStorage.removeItem(`${STORAGE_KEY}_remembered_email`);
+    const enteredHash = await hashPassword(cleanPass);
+    const matchesPersonal = found.passwordHash && found.passwordHash === enteredHash;
+    const matchesTemp = found.tempPassword && found.tempPassword === cleanPass;
+
+    // Si es la primera vez de una cuenta inicial sin passwordHash todavía, permite definirla en el primer acceso
+    if (!found.passwordHash && !found.tempPassword) {
+      if (cleanPass.length < 6) {
+        setLoginError('Define una contraseña de al menos 6 caracteres para activar tu acceso.');
+        return;
       }
-    } catch {}
+      const updated = { ...found, passwordHash: enteredHash };
+      setAccounts((prev) => prev.map((a) => (a.id === found.id ? updated : a)));
+      setCurrentUser(updated);
+      setShowLoginModal(false);
+      setActiveTab('crm');
+      return;
+    }
+
+    if (!matchesPersonal && !matchesTemp) {
+      setLoginError('Contraseña incorrecta. Verifica tus datos o solicita una clave temporal.');
+      return;
+    }
 
     setCurrentUser(found);
     setShowLoginModal(false);
-    setLoginPassword('');
     setActiveTab('crm');
   };
 
@@ -1854,6 +1886,18 @@ export default function App() {
   const canEditProperty = (prop) =>
     currentUser?.accountType === 'Directora' || currentUser?.id === prop.advisorId;
 
+  const canViewSharedCommission = (prop) => {
+    if (!currentUser) return false;
+    if (currentUser.accountType === 'Directora') return true;
+    if (currentUser.id === prop.advisorId) return true;
+    const isPartnerRole = [
+      'Asesor',
+      'Colaborador Inmobiliario',
+      'Agente Profesional Inmobiliario'
+    ].includes(currentUser.accountType);
+    return isPartnerRole && currentUser.shareCommission === 'SÍ' && Boolean(prop.isShared);
+  };
+
   const handleUpdatePropertyGallery = (propId, { images, coverIndex }) => {
     setProperties((prev) =>
       prev.map((p) => {
@@ -1886,6 +1930,7 @@ export default function App() {
       image: fallbackImg
     });
 
+    const pct = newPropForm.isShared ? Math.max(0, Number(newPropForm.sharedCommissionPct) || 0) : 0;
     const colonyLabel = newPropForm.colony || newPropForm.zone;
     const created = {
       id: `PROP-${String(properties.length + 1).padStart(3, '0')}`,
@@ -1903,6 +1948,8 @@ export default function App() {
       boundaries: newPropForm.boundaries,
       processStage: newPropForm.processStage,
       infonavitStage: newPropForm.infonavitStage,
+      isShared: Boolean(newPropForm.isShared),
+      sharedCommissionPct: pct,
       processFlags: newPropForm.processFlags,
       visibility: newPropForm.visibility,
       price: Number(newPropForm.price) || 1500000,
@@ -1957,6 +2004,8 @@ export default function App() {
       description: '',
       mapsUrl: '',
       status: 'EN VENTA',
+      isShared: true,
+      sharedCommissionPct: 2.5,
       images: [],
       coverIndex: 0
     }));
@@ -1993,6 +2042,8 @@ export default function App() {
       boundaries: cap.area || '',
       processStage: 'Disponible / Promoción',
       infonavitStage: 'Por dictaminar',
+      isShared: false,
+      sharedCommissionPct: 0,
       processFlags: {
         apartado: false,
         contratoPromesa: false,
@@ -2061,9 +2112,15 @@ export default function App() {
     setCrmTab('inventario');
   };
 
-  const handleCreateAccountSubmit = (e) => {
+  const handleCreateAccountSubmit = async (e) => {
     e.preventDefault();
     setRegError('');
+
+    const cleanEmail = regForm.email.toLowerCase().trim();
+    if (accounts.some((a) => a.email.toLowerCase().trim() === cleanEmail)) {
+      setRegError('Este correo electrónico ya está registrado.');
+      return;
+    }
 
     if (
       accountTypeReg === 'Agente Profesional Inmobiliario' &&
@@ -2075,10 +2132,17 @@ export default function App() {
       return;
     }
 
+    if (!regForm.password || regForm.password.length < 8) {
+      setRegError('Tu contraseña personal debe tener al menos 8 caracteres.');
+      return;
+    }
+
     const parsedColonies = regForm.coloniesText
       .split(',')
       .map((c) => c.trim())
       .filter(Boolean);
+
+    const passwordHash = await hashPassword(regForm.password);
 
     const newAcc = {
       id: `USR-${String(accounts.length + 1).padStart(2, '0')}`,
@@ -2095,16 +2159,14 @@ export default function App() {
       hasCar: regForm.hasCar === 'Sí',
       driverLicense: regForm.driverLicense.trim(),
       colonies: parsedColonies,
-      sharedProperties: regForm.sharedProperties.trim(),
-      commissionPct: regForm.commissionPct.trim(),
-      doorEnabled: Boolean(regForm.doorEnabled),
+      shareCommission: regForm.shareCommission,
       license: regForm.license.trim() || 'No aplica / En trámite',
       infonavitCert: regForm.infonavitCert.trim(),
       otherCerts: regForm.otherCerts.trim(),
       appraisalTypes: regForm.appraisalTypes,
       status: 'Pendiente de aprobación',
       tempPassword: '',
-      passwordHash: `sha256:${Math.random().toString(36).slice(2, 10)}...cifrada`,
+      passwordHash,
       permissions: {
         publishDirect: false,
         changeCriticalStatus: false,
@@ -2207,16 +2269,45 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
     setContractTemplates(INITIAL_CONTRACT_TEMPLATES);
   };
 
-  const visibleCrmProperties =
-    currentUser?.accountType === 'Directora'
-      ? properties
-      : properties.filter((p) => p.advisorId === currentUser?.id);
+  // Propiedades visibles en el CRM:
+  // Directora ve todas; asesores/agentes/colaboradores ven las suyas + las compartidas (si eligieron compartir comisión = SÍ)
+  const baseCrmProperties = useMemo(() => {
+    if (!currentUser) return [];
+    if (currentUser.accountType === 'Directora') return properties;
+    const isPartnerRole = [
+      'Asesor',
+      'Colaborador Inmobiliario',
+      'Agente Profesional Inmobiliario'
+    ].includes(currentUser.accountType);
+    return properties.filter(
+      (p) =>
+        p.advisorId === currentUser.id ||
+        (isPartnerRole && currentUser.shareCommission === 'SÍ' && Boolean(p.isShared))
+    );
+  }, [properties, currentUser]);
+
+  // Filtro de compartidas en el CRM ('todas' | 'compartidas' | 'privadas')
+  const visibleCrmProperties = useMemo(() => {
+    if (crmSharedFilter === 'compartidas') {
+      return baseCrmProperties.filter((p) => Boolean(p.isShared));
+    }
+    if (crmSharedFilter === 'privadas') {
+      return baseCrmProperties.filter((p) => !p.isShared);
+    }
+    return baseCrmProperties;
+  }, [baseCrmProperties, crmSharedFilter]);
+
+  const sharedCountInCrm = useMemo(
+    () => baseCrmProperties.filter((p) => Boolean(p.isShared)).length,
+    [baseCrmProperties]
+  );
 
   const visibleCrmLeads =
     currentUser?.accountType === 'Directora'
       ? leads
       : leads.filter((l) => l.advisorId === currentUser?.id);
 
+  // Renderizado de datos sensibles (NUNCA muestra comisión compartida en vista pública)
   const renderPropertySensitiveInfo = (prop) => {
     const isDirector = currentUser?.accountType === 'Directora';
     const isAdvisor = Boolean(currentUser) && !isDirector;
@@ -3411,9 +3502,9 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
 
               {regSent ? (
                 <div className="mt-6 p-5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-sm">
-                  <strong>¡Cuenta enviada!</strong> Tu registro quedó guardado en estado{' '}
-                  <strong>Pendiente de aprobación</strong>. Una vez aprobada por Dirección, recibirás
-                  tu contraseña temporal por WhatsApp o correo.
+                  <strong>¡Cuenta enviada!</strong> Tu registro quedó guardado con tu contraseña
+                  personal cifrada en estado <strong>Pendiente de aprobación</strong>. Una vez
+                  aprobada por Dirección, podrás ingresar con tu correo y contraseña.
                   <button
                     type="button"
                     onClick={() => {
@@ -3428,9 +3519,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                         hasCar: 'Sí',
                         driverLicense: '',
                         coloniesText: '',
-                        sharedProperties: '',
-                        commissionPct: '',
-                        doorEnabled: false,
+                        shareCommission: 'SÍ',
                         license: '',
                         infonavitCert: '',
                         otherCerts: '',
@@ -3470,6 +3559,8 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                   <div className="grid sm:grid-cols-2 gap-3">
                     <input
                       required
+                      name="name"
+                      autoComplete="name"
                       placeholder="Nombre completo *"
                       value={regForm.name}
                       onChange={(e) => setRegForm({ ...regForm, name: e.target.value })}
@@ -3477,6 +3568,8 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                     />
                     <input
                       required
+                      name="tel"
+                      autoComplete="tel"
                       placeholder="Teléfono / WhatsApp *"
                       value={regForm.phone}
                       onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
@@ -3485,6 +3578,8 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                     <input
                       required
                       type="email"
+                      name="email"
+                      autoComplete="username"
                       placeholder="Correo electrónico *"
                       value={regForm.email}
                       onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
@@ -3492,6 +3587,8 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                     />
                     <input
                       required
+                      name="street-address"
+                      autoComplete="street-address"
                       placeholder="Dirección completa *"
                       value={regForm.address}
                       onChange={(e) => setRegForm({ ...regForm, address: e.target.value })}
@@ -3566,14 +3663,30 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                   )}
 
                   {[
+                    'Asesor',
                     'Colaborador Inmobiliario',
-                    'Agente Profesional Inmobiliario',
-                    'Perito'
+                    'Agente Profesional Inmobiliario'
                   ].includes(accountTypeReg) && (
-                    <div className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#EFE6D5] space-y-3">
+                    <div className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#C89D3C]/50 space-y-3">
+                      <div>
+                        <label className="block text-xs font-bold text-[#16324F] mb-1">
+                          ¿Deseas compartir comisión? (SÍ / NO) *
+                        </label>
+                        <select
+                          value={regForm.shareCommission}
+                          onChange={(e) =>
+                            setRegForm({ ...regForm, shareCommission: e.target.value })
+                          }
+                          className="w-full sm:w-56 rounded-lg border border-[#C89D3C] bg-white px-3 py-2 text-xs font-bold"
+                        >
+                          <option value="SÍ">SÍ</option>
+                          <option value="NO">NO</option>
+                        </select>
+                      </div>
+
                       <div>
                         <label className="block text-xs font-semibold mb-1">
-                          Colonias que atiende (para ubicar en el mapa interno, separadas por coma)
+                          Colonias que atiende (separadas por coma)
                         </label>
                         <input
                           placeholder="Ej. Casa Blanca, Las Torres, El Pípila, Zona Río"
@@ -3584,46 +3697,6 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                           className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
                         />
                       </div>
-
-                      <div className="grid sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-semibold mb-1">
-                            Propiedades que comparte
-                          </label>
-                          <input
-                            placeholder="IDs, colonias o tipos de propiedades disponibles"
-                            value={regForm.sharedProperties}
-                            onChange={(e) =>
-                              setRegForm({ ...regForm, sharedProperties: e.target.value })
-                            }
-                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-semibold mb-1">
-                            % de comisión ofrecido sobre precio de venta
-                          </label>
-                          <input
-                            placeholder="Ej. 3% o 50/50 sobre comisión"
-                            value={regForm.commissionPct}
-                            onChange={(e) =>
-                              setRegForm({ ...regForm, commissionPct: e.target.value })
-                            }
-                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
-                          />
-                        </div>
-                      </div>
-
-                      <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={regForm.doorEnabled}
-                          onChange={(e) =>
-                            setRegForm({ ...regForm, doorEnabled: e.target.checked })
-                          }
-                        />
-                        Participa en esquema DOOR
-                      </label>
                     </div>
                   )}
 
@@ -3691,7 +3764,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                                 setRegForm((prev) => ({
                                   ...prev,
                                   appraisalTypes: checked
-                                    ? prev.appraisalTypes.filter((x) => x !== item.label)
+                                    ? prev.appraisalTypes.filter((x) => x !== appItem.label)
                                     : [...prev.appraisalTypes, appItem.label]
                                 }))
                               }
@@ -3707,15 +3780,21 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                   )}
 
                   <div>
-                    <label className="block text-xs font-semibold mb-1">
+                    <label
+                      htmlFor="reg-password"
+                      className="block text-xs font-semibold mb-1"
+                    >
                       Crea tu contraseña personal (mínimo 8 caracteres) *
                     </label>
                     <PasswordField
+                      id="reg-password"
+                      name="new-password"
+                      autoComplete="new-password"
                       required
                       minLength={8}
                       value={regForm.password}
                       onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
-                      placeholder="Captura tu contraseña"
+                      placeholder="Escribe tu contraseña personal"
                     />
                   </div>
 
@@ -3775,29 +3854,49 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               </div>
             </div>
 
-            {/* SUBMÓDULO CRM 1: INVENTARIO + ALTA + MAPA INDIVIDUAL + ESTATUS EN VENTA */}
+            {/* SUBMÓDULO CRM 1: INVENTARIO + FILTRO COMPARTIDAS + COMISIÓN PRIVADA */}
             {crmTab === 'inventario' && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-bold text-[#16324F]">
-                      Inventario, Enlace de Mapa Individual, Estatus y Visibilidad
+                      Inventario, Enlace de Mapa Individual, Estatus y Comisión Compartida
                     </h2>
                     <p className="text-xs text-[#16324F]/75">
                       {currentUser.accountType === 'Directora'
-                        ? 'Vista global: asigna un enlace de Google Maps único por propiedad, edita el estatus (EN VENTA, APARTADA, etc.) y gestiona fotos.'
-                        : 'Mostrando propiedades de tu cartera según permisos asignados.'}
+                        ? 'Vista global: gestiona estatus, enlaces de Google Maps y porcentaje de comisión compartida (privado para el equipo).'
+                        : 'Mostrando propiedades de tu cartera y propiedades compartidas (si tu cuenta comparte comisión).'}
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPropForm((v) => !v)}
-                    className="px-4 py-2 rounded-xl bg-[#16324F] text-[#E6C26B] text-xs font-bold flex items-center gap-1.5 hover:bg-[#1e4268]"
-                  >
-                    <Plus className="w-4 h-4" />
-                    {showNewPropForm ? 'Cerrar formulario' : 'Agregar Nueva Propiedad'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1.5 bg-white border border-[#C89D3C]/60 rounded-xl px-2.5 py-1.5 text-xs">
+                      <Filter className="w-3.5 h-3.5 text-[#9E7621]" />
+                      <select
+                        value={crmSharedFilter}
+                        onChange={(e) => setCrmSharedFilter(e.target.value)}
+                        aria-label="Filtrar propiedades compartidas"
+                        className="bg-transparent font-semibold text-[#16324F] focus:outline-none"
+                      >
+                        <option value="todas">Todas ({baseCrmProperties.length})</option>
+                        <option value="compartidas">
+                          Solo compartidas ({sharedCountInCrm})
+                        </option>
+                        <option value="privadas">
+                          Solo privadas ({baseCrmProperties.length - sharedCountInCrm})
+                        </option>
+                      </select>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPropForm((v) => !v)}
+                      className="px-4 py-2 rounded-xl bg-[#16324F] text-[#E6C26B] text-xs font-bold flex items-center gap-1.5 hover:bg-[#1e4268]"
+                    >
+                      <Plus className="w-4 h-4" />
+                      {showNewPropForm ? 'Cerrar formulario' : 'Agregar Nueva Propiedad'}
+                    </button>
+                  </div>
                 </div>
 
                 {showNewPropForm && (
@@ -3859,6 +3958,52 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                         onChange={(e) => setNewPropForm({ ...newPropForm, price: e.target.value })}
                         className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
                       />
+                    </div>
+
+                    {/* Bloque de Comisión Compartida (PRIVADO CRM) */}
+                    <div className="p-3.5 rounded-xl bg-amber-50/80 border border-[#C89D3C] flex flex-wrap items-center justify-between gap-4">
+                      <label className="flex items-center gap-2 font-bold text-[#16324F] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(newPropForm.isShared)}
+                          onChange={(e) =>
+                            setNewPropForm({ ...newPropForm, isShared: e.target.checked })
+                          }
+                        />
+                        Propiedad compartida con agentes/colaboradores
+                      </label>
+
+                      {newPropForm.isShared && (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <label className="flex items-center gap-1.5 font-semibold text-[#16324F]">
+                            <Percent className="w-3.5 h-3.5 text-[#9E7621]" />
+                            % comisión compartida:
+                            <input
+                              type="number"
+                              step="0.1"
+                              min="0"
+                              max="100"
+                              value={newPropForm.sharedCommissionPct}
+                              onChange={(e) =>
+                                setNewPropForm({
+                                  ...newPropForm,
+                                  sharedCommissionPct: e.target.value
+                                })
+                              }
+                              className="w-20 rounded-lg border border-[#C89D3C] bg-white px-2.5 py-1 text-right font-bold"
+                            />
+                          </label>
+                          <span className="px-2.5 py-1 rounded-lg bg-[#16324F] text-[#E6C26B] font-bold">
+                            Total estimado:{' '}
+                            {formatMoney(
+                              calcSharedCommissionAmount(
+                                newPropForm.price,
+                                newPropForm.sharedCommissionPct
+                              )
+                            )}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <div className="grid sm:grid-cols-2 gap-3">
@@ -4012,10 +4157,22 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                   </form>
                 )}
 
+                {visibleCrmProperties.length === 0 && (
+                  <div className="bg-[#FCFBF8] border border-[#EFE6D5] rounded-xl p-6 text-center text-sm text-[#16324F]/75">
+                    No hay propiedades que coincidan con el filtro seleccionado.
+                  </div>
+                )}
+
                 {visibleCrmProperties.map((prop) => {
                   const check = evaluatePropertyChecklist(prop);
                   const norm = normalizePropertyImages(prop);
                   const canEdit = canEditProperty(prop);
+                  const canSeeShared = canViewSharedCommission(prop);
+                  const sharedAmount = calcSharedCommissionAmount(
+                    prop.price,
+                    prop.sharedCommissionPct
+                  );
+
                   const checklistLabels =
                     prop.checklistType === 'Terreno'
                       ? {
@@ -4070,6 +4227,11 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                             >
                               {prop.status}
                             </span>
+                            {prop.isShared && (
+                              <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-[#C89D3C]/50">
+                                Compartida
+                              </span>
+                            )}
                             <span
                               className={`text-xs font-bold px-2.5 py-0.5 rounded ${
                                 check.isReady
@@ -4084,6 +4246,9 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                             </span>
                           </div>
                           <h3 className="font-bold text-base text-[#16324F] mt-1">{prop.title}</h3>
+                          <p className="text-xs font-semibold text-[#16324F]/80">
+                            Valor de venta: {formatMoney(prop.price, prop.currency)}
+                          </p>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
@@ -4126,6 +4291,74 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                           </select>
                         </div>
                       </div>
+
+                      {/* Comisión Compartida (SOLO visible en CRM para autorizados; nunca en ficha pública) */}
+                      {canSeeShared && (
+                        <div className="p-3.5 rounded-xl bg-amber-50/80 border border-[#C89D3C]/70 flex flex-wrap items-center justify-between gap-3 text-xs">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <label className="flex items-center gap-1.5 font-bold text-[#16324F] cursor-pointer">
+                              <input
+                                type="checkbox"
+                                disabled={!canEdit}
+                                checked={Boolean(prop.isShared)}
+                                onChange={(e) =>
+                                  setProperties((prev) =>
+                                    prev.map((item) =>
+                                      item.id === prop.id
+                                        ? {
+                                            ...item,
+                                            isShared: e.target.checked,
+                                            sharedCommissionPct: e.target.checked
+                                              ? item.sharedCommissionPct || 0
+                                              : 0
+                                          }
+                                        : item
+                                    )
+                                  )
+                                }
+                              />
+                              Compartir comisión (solo equipo CRM)
+                            </label>
+
+                            {prop.isShared && (
+                              <label className="flex items-center gap-1.5 font-semibold text-[#16324F]">
+                                <Percent className="w-3.5 h-3.5 text-[#9E7621]" />
+                                % comisión compartida:
+                                <input
+                                  type="number"
+                                  step="0.1"
+                                  min="0"
+                                  max="100"
+                                  disabled={!canEdit}
+                                  value={prop.sharedCommissionPct ?? 0}
+                                  onChange={(e) =>
+                                    setProperties((prev) =>
+                                      prev.map((item) =>
+                                        item.id === prop.id
+                                          ? {
+                                              ...item,
+                                              sharedCommissionPct: Math.max(
+                                                0,
+                                                Number(e.target.value) || 0
+                                              )
+                                            }
+                                          : item
+                                      )
+                                    )
+                                  }
+                                  className="w-20 rounded-lg border border-[#C89D3C] bg-white px-2 py-1 text-right font-bold"
+                                />
+                              </label>
+                            )}
+                          </div>
+
+                          {prop.isShared && (
+                            <span className="px-3 py-1 rounded-lg bg-[#16324F] text-[#E6C26B] font-bold">
+                              Comisión compartida estimada: {formatMoney(sharedAmount, prop.currency)}
+                            </span>
+                          )}
+                        </div>
+                      )}
 
                       {/* Enlace de Google Maps individual de la propiedad */}
                       <div className="p-3 rounded-xl bg-[#F7F3EB] border border-[#C89D3C]/40 flex flex-wrap items-center gap-2 text-xs">
@@ -4173,7 +4406,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                         </a>
                       </div>
 
-                      {/* Editor de Galería de Imágenes (Directora o Asesor asignado) */}
+                      {/* Editor de Galería de Imágenes */}
                       {canEdit ? (
                         <PropertyImageManager
                           images={norm.images}
@@ -5026,7 +5259,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
         )}
       </main>
 
-      {/* MODAL DE FICHA COMPLETA CON GALERÍA DE TODAS LAS FOTOS */}
+      {/* MODAL DE FICHA COMPLETA PÚBLICA (SIN COMISIÓN COMPARTIDA) */}
       {detailProperty && (() => {
         const norm = normalizePropertyImages(detailProperty);
         const gallery = norm.images.length > 0 ? norm.images : [detailProperty.image];
@@ -5163,7 +5396,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
         );
       })()}
 
-      {/* MODAL INICIO DE SESIÓN CRM */}
+      {/* MODAL INICIO DE SESIÓN CRM (AUTOCOMPLETAR DEL NAVEGADOR HABILITADO) */}
       {showLoginModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl max-w-md w-full p-6 shadow-2xl">
@@ -5176,36 +5409,30 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               </button>
             </div>
             <p className="text-xs text-[#16324F]/75 mt-1">
-              Ingresa tu correo y contraseña personal. Por seguridad, la sesión de Dirección no se
-              precarga en otros dispositivos.
+              Ingresa con tu correo y la contraseña que creaste. Tu navegador puede guardar y
+              autocompletar tus datos para ingresar rápidamente.
             </p>
-            <form onSubmit={handleLoginSubmit} className="mt-4 space-y-3">
+            <form onSubmit={handleLoginSubmit} autoComplete="on" className="mt-4 space-y-3">
               <input
+                id="login-email"
+                name="email"
                 type="email"
+                autoComplete="username"
                 required
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
                 placeholder="Correo electrónico"
-                autoComplete="off"
                 className="w-full rounded-lg border border-[#C89D3C]/50 bg-white px-3 py-2 text-sm"
               />
               <PasswordField
+                id="login-password"
+                name="password"
+                autoComplete="current-password"
                 required
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
                 placeholder="Contraseña"
               />
-
-              {loginEmail.toLowerCase().trim() !== 'lic.adrianainmobiliaria@gmail.com' && (
-                <label className="flex items-center gap-2 text-xs text-[#16324F]/80 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={rememberDeviceUser}
-                    onChange={(e) => setRememberDeviceUser(e.target.checked)}
-                  />
-                  Recordar mi correo de asesor en este dispositivo
-                </label>
-              )}
 
               {loginError && <p className="text-xs text-rose-700 font-medium">{loginError}</p>}
               <button
@@ -5471,6 +5698,17 @@ function AccountManagementRow({ acc, onSendTemp, onToggleStatus, onDelete }) {
           >
             {acc.status}
           </span>
+          {acc.shareCommission && (
+            <span
+              className={`text-[11px] font-bold px-2 py-0.5 rounded ${
+                acc.shareCommission === 'SÍ'
+                  ? 'bg-amber-100 text-amber-900 border border-[#C89D3C]/40'
+                  : 'bg-slate-200 text-slate-700'
+              }`}
+            >
+              Comparte comisión: {acc.shareCommission}
+            </span>
+          )}
         </div>
 
         <p className="text-xs text-[#16324F]/80">
@@ -5481,8 +5719,6 @@ function AccountManagementRow({ acc, onSendTemp, onToggleStatus, onDelete }) {
         {acc.colonies?.length > 0 && (
           <p className="text-[11px] text-[#16324F]/75">
             Colonias: {acc.colonies.join(', ')}
-            {acc.commissionPct ? ` • Comisión: ${acc.commissionPct}` : ''}
-            {acc.doorEnabled ? ' • DOOR' : ''}
           </p>
         )}
 
