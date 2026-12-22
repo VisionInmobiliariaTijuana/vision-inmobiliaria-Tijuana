@@ -46,6 +46,15 @@ const IDB_STORE = 'app_state';
 const IDB_RECORD_KEY = 'state_v1';
 const MAX_PROPERTY_IMAGES = 20;
 
+const PROPERTY_STATUS_OPTIONS = [
+  'EN VENTA',
+  'DISPONIBLE',
+  'APARTADA',
+  'EN PROCESO DE VENTA',
+  'EN RENTA',
+  'VENDIDA / CERRADA'
+];
+
 function openVisionDB() {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
@@ -167,12 +176,24 @@ function isValidImageUrl(url) {
   }
 }
 
+function normalizeMapsUrl(rawUrl, fallbackQuery = 'Tijuana Baja California') {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fallbackQuery)}`;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+}
+
 function normalizePropertyImages(prop) {
-  const rawList = Array.isArray(prop.images) && prop.images.length > 0
-    ? prop.images
-    : prop.image
-    ? [prop.image]
-    : [];
+  const rawList =
+    Array.isArray(prop.images) && prop.images.length > 0
+      ? prop.images
+      : prop.image
+      ? [prop.image]
+      : [];
   const cleaned = rawList.filter(Boolean).slice(0, MAX_PROPERTY_IMAGES);
   const coverIndex =
     typeof prop.coverIndex === 'number' && prop.coverIndex >= 0 && prop.coverIndex < cleaned.length
@@ -580,7 +601,7 @@ const INITIAL_PROPERTIES = hydratePropertiesList([
     price: 1500000,
     currency: 'MXN',
     promoNote: 'Precio vigente en diciembre — sube a $1,650,000 MXN en enero',
-    status: 'DISPONIBLE',
+    status: 'EN VENTA',
     landArea: 200,
     buildArea: 0,
     bedrooms: 0,
@@ -656,7 +677,7 @@ const INITIAL_PROPERTIES = hydratePropertiesList([
     price: 2350000,
     currency: 'MXN',
     promoNote: '',
-    status: 'DISPONIBLE',
+    status: 'EN VENTA',
     landArea: 135,
     buildArea: 148,
     bedrooms: 3,
@@ -806,7 +827,7 @@ const INITIAL_PROPERTIES = hydratePropertiesList([
     price: 28000,
     currency: 'MXN',
     promoNote: 'Renta mensual • Incluye mantenimiento',
-    status: 'EN PROCESO DE VENTA',
+    status: 'EN RENTA',
     landArea: 200,
     buildArea: 220,
     bedrooms: 3,
@@ -1154,6 +1175,19 @@ function formatMoney(amount, currency = 'MXN') {
   }).format(Number(amount) || 0);
 }
 
+function getStatusBadgeClass(status) {
+  if (status === 'EN VENTA' || status === 'DISPONIBLE') {
+    return 'bg-[#16324F] text-[#E6C26B]';
+  }
+  if (status === 'APARTADA') {
+    return 'bg-[#C89D3C] text-[#16324F]';
+  }
+  if (status === 'EN RENTA') {
+    return 'bg-sky-900 text-[#E6C26B]';
+  }
+  return 'bg-amber-800 text-white';
+}
+
 // ============================================================================
 // COMPONENTE PRINCIPAL
 // ============================================================================
@@ -1296,7 +1330,7 @@ export default function App() {
   // Sub-pestaña interna del CRM
   const [crmTab, setCrmTab] = useState('inventario');
 
-  // Estado Agregar Nueva Propiedad en Inventario (incluye imágenes máx. 20)
+  // Estado Agregar Nueva Propiedad en Inventario (incluye imágenes máx. 20 y mapsUrl individual)
   const [showNewPropForm, setShowNewPropForm] = useState(false);
   const [newPropForm, setNewPropForm] = useState({
     title: '',
@@ -1339,12 +1373,12 @@ export default function App() {
     },
     price: 1500000,
     promoNote: '',
-    status: 'DISPONIBLE',
+    status: 'EN VENTA',
     landArea: 200,
     buildArea: 0,
     bedrooms: 0,
     bathrooms: 0,
-    mapsUrl: 'https://maps.app.goo.gl/5V3fkCXksGM9Nx5P8?g_st=ac',
+    mapsUrl: '',
     description: '',
     images: [],
     coverIndex: 0
@@ -1469,7 +1503,7 @@ export default function App() {
     appraisalTypes: []
   });
 
-  // Mantener modal de detalle sincronizado si se editan fotos en inventario
+  // Mantener modal de detalle sincronizado si se editan fotos/estatus/mapa en inventario
   const detailProperty = useMemo(() => {
     if (!selectedPropertyDetail) return null;
     return properties.find((p) => p.id === selectedPropertyDetail.id) || selectedPropertyDetail;
@@ -1817,7 +1851,7 @@ export default function App() {
     );
   };
 
-  const canEditPropertyImages = (prop) =>
+  const canEditProperty = (prop) =>
     currentUser?.accountType === 'Directora' || currentUser?.id === prop.advisorId;
 
   const handleUpdatePropertyGallery = (propId, { images, coverIndex }) => {
@@ -1852,16 +1886,17 @@ export default function App() {
       image: fallbackImg
     });
 
+    const colonyLabel = newPropForm.colony || newPropForm.zone;
     const created = {
       id: `PROP-${String(properties.length + 1).padStart(3, '0')}`,
       title:
         newPropForm.title.trim() ||
-        `${newPropForm.type} en ${newPropForm.operation} — ${newPropForm.colony}`,
+        `${newPropForm.type} en ${newPropForm.operation} — ${colonyLabel}`,
       operation: newPropForm.operation,
       type: newPropForm.type,
       zone: newPropForm.zone,
-      colony: newPropForm.colony || newPropForm.zone,
-      address: newPropForm.address || `${newPropForm.colony}, Tijuana, B.C.`,
+      colony: colonyLabel,
+      address: newPropForm.address || `${colonyLabel}, Tijuana, B.C.`,
       cadastralKey: newPropForm.cadastralKey,
       realFolio: newPropForm.realFolio,
       partida: newPropForm.partida,
@@ -1882,9 +1917,7 @@ export default function App() {
       advisorId: currentUser?.id || 'DIR-01',
       advisorName: currentUser?.name || 'Lic. Adriana Arroyo',
       coords: { x: 55 + ((properties.length * 7) % 30), y: 40 + ((properties.length * 9) % 35) },
-      mapsUrl:
-        newPropForm.mapsUrl ||
-        'https://www.google.com/maps/search/?api=1&query=Tijuana+Baja+California',
+      mapsUrl: normalizeMapsUrl(newPropForm.mapsUrl, `${colonyLabel} Tijuana Baja California`),
       images: norm.images,
       coverIndex: norm.coverIndex,
       image: norm.image,
@@ -1922,6 +1955,8 @@ export default function App() {
       partida: '',
       boundaries: '',
       description: '',
+      mapsUrl: '',
+      status: 'EN VENTA',
       images: [],
       coverIndex: 0
     }));
@@ -1933,6 +1968,7 @@ export default function App() {
     const newCap = {
       id: `CAP-0${captures.length + 1}`,
       ...captureForm,
+      mapsUrl: normalizeMapsUrl(captureForm.mapsUrl, `${captureForm.colony} Tijuana Baja California`),
       receivedAt: 'Justo ahora'
     };
     setCaptures((prev) => [newCap, ...prev]);
@@ -1986,7 +2022,7 @@ export default function App() {
       price: Number(String(cap.expectedPrice).replace(/[^\d]/g, '')) || 1500000,
       currency: 'MXN',
       promoNote: 'Captación verificada',
-      status: 'DISPONIBLE',
+      status: cap.operation === 'Renta' ? 'EN RENTA' : 'EN VENTA',
       landArea: Number(String(cap.area).replace(/[^\d]/g, '')) || 180,
       buildArea: isLand ? 0 : 120,
       bedrooms: isLand ? 0 : 3,
@@ -1995,8 +2031,7 @@ export default function App() {
       advisorId: 'DIR-01',
       advisorName: 'Lic. Adriana Arroyo',
       coords: { x: 58, y: 52 },
-      mapsUrl:
-        cap.mapsUrl || 'https://www.google.com/maps/search/?api=1&query=Tijuana+Baja+California',
+      mapsUrl: normalizeMapsUrl(cap.mapsUrl, `${cap.colony} Tijuana Baja California`),
       images: [fallbackImg],
       coverIndex: 0,
       image: fallbackImg,
@@ -2545,13 +2580,9 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                           className="w-full h-full object-cover"
                         />
                         <span
-                          className={`absolute top-3 left-3 px-2.5 py-1 rounded text-[11px] font-bold tracking-wide uppercase shadow ${
-                            prop.status === 'DISPONIBLE'
-                              ? 'bg-[#16324F] text-[#E6C26B]'
-                              : prop.status === 'APARTADA'
-                              ? 'bg-[#C89D3C] text-[#16324F]'
-                              : 'bg-amber-800 text-white'
-                          }`}
+                          className={`absolute top-3 left-3 px-2.5 py-1 rounded text-[11px] font-bold tracking-wide uppercase shadow ${getStatusBadgeClass(
+                            prop.status
+                          )}`}
                         >
                           {prop.status}
                         </span>
@@ -2634,7 +2665,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                             Ver Ficha Completa
                           </button>
                           <a
-                            href={prop.mapsUrl}
+                            href={normalizeMapsUrl(prop.mapsUrl, `${prop.colony} Tijuana`)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="px-3 py-1.5 rounded-lg border border-[#C89D3C] text-[#16324F] text-xs font-semibold hover:bg-[#EFE6D5] transition flex items-center gap-1"
@@ -2838,7 +2869,10 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                                 Ver ficha
                               </button>
                               <a
-                                href={activePinProperty.mapsUrl}
+                                href={normalizeMapsUrl(
+                                  activePinProperty.mapsUrl,
+                                  `${activePinProperty.colony} Tijuana`
+                                )}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="text-[11px] font-semibold text-[#9E7621] flex items-center gap-1 hover:underline"
@@ -3657,7 +3691,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                                 setRegForm((prev) => ({
                                   ...prev,
                                   appraisalTypes: checked
-                                    ? prev.appraisalTypes.filter((x) => x !== appItem.label)
+                                    ? prev.appraisalTypes.filter((x) => x !== item.label)
                                     : [...prev.appraisalTypes, appItem.label]
                                 }))
                               }
@@ -3741,17 +3775,17 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               </div>
             </div>
 
-            {/* SUBMÓDULO CRM 1: INVENTARIO + ALTA + EDICIÓN DE GALERÍA (MÁX. 20) */}
+            {/* SUBMÓDULO CRM 1: INVENTARIO + ALTA + MAPA INDIVIDUAL + ESTATUS EN VENTA */}
             {crmTab === 'inventario' && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-bold text-[#16324F]">
-                      Inventario, Estatus de Venta / INFONAVIT y Visibilidad por Rol
+                      Inventario, Enlace de Mapa Individual, Estatus y Visibilidad
                     </h2>
                     <p className="text-xs text-[#16324F]/75">
                       {currentUser.accountType === 'Directora'
-                        ? 'Vista global: agrega propiedades (hasta 20 fotos), edita galerías, elige portada y define visibilidad.'
+                        ? 'Vista global: asigna un enlace de Google Maps único por propiedad, edita el estatus (EN VENTA, APARTADA, etc.) y gestiona fotos.'
                         : 'Mostrando propiedades de tu cartera según permisos asignados.'}
                     </p>
                   </div>
@@ -3825,6 +3859,39 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                         onChange={(e) => setNewPropForm({ ...newPropForm, price: e.target.value })}
                         className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
                       />
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-semibold mb-1">
+                          Enlace de Google Maps de esta propiedad
+                        </label>
+                        <input
+                          type="url"
+                          placeholder="https://maps.app.goo.gl/... o https://www.google.com/maps/..."
+                          value={newPropForm.mapsUrl}
+                          onChange={(e) =>
+                            setNewPropForm({ ...newPropForm, mapsUrl: e.target.value })
+                          }
+                          className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold mb-1">Estatus inicial</label>
+                        <select
+                          value={newPropForm.status}
+                          onChange={(e) =>
+                            setNewPropForm({ ...newPropForm, status: e.target.value })
+                          }
+                          className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 font-semibold"
+                        >
+                          {PROPERTY_STATUS_OPTIONS.map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
 
                     <PropertyImageManager
@@ -3948,7 +4015,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                 {visibleCrmProperties.map((prop) => {
                   const check = evaluatePropertyChecklist(prop);
                   const norm = normalizePropertyImages(prop);
-                  const canEditImgs = canEditPropertyImages(prop);
+                  const canEdit = canEditProperty(prop);
                   const checklistLabels =
                     prop.checklistType === 'Terreno'
                       ? {
@@ -3997,6 +4064,13 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                               {prop.id} • {prop.checklistType}
                             </span>
                             <span
+                              className={`text-xs font-bold px-2.5 py-0.5 rounded ${getStatusBadgeClass(
+                                prop.status
+                              )}`}
+                            >
+                              {prop.status}
+                            </span>
+                            <span
                               className={`text-xs font-bold px-2.5 py-0.5 rounded ${
                                 check.isReady
                                   ? 'bg-emerald-700 text-white'
@@ -4014,6 +4088,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
 
                         <div className="flex flex-wrap items-center gap-2">
                           <select
+                            disabled={!canEdit}
                             value={prop.processStage || 'Disponible / Promoción'}
                             onChange={(e) =>
                               setProperties((prev) =>
@@ -4032,7 +4107,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                           </select>
 
                           <select
-                            disabled={!currentUser.permissions.changeCriticalStatus}
+                            disabled={!canEdit}
                             value={prop.status}
                             onChange={(e) =>
                               setProperties((prev) =>
@@ -4043,15 +4118,63 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                             }
                             className="rounded-lg border border-[#C89D3C] bg-white px-2.5 py-1.5 text-xs font-semibold"
                           >
-                            <option value="DISPONIBLE">DISPONIBLE</option>
-                            <option value="APARTADA">APARTADA</option>
-                            <option value="EN PROCESO DE VENTA">EN PROCESO DE VENTA</option>
+                            {PROPERTY_STATUS_OPTIONS.map((st) => (
+                              <option key={st} value={st}>
+                                {st}
+                              </option>
+                            ))}
                           </select>
                         </div>
                       </div>
 
+                      {/* Enlace de Google Maps individual de la propiedad */}
+                      <div className="p-3 rounded-xl bg-[#F7F3EB] border border-[#C89D3C]/40 flex flex-wrap items-center gap-2 text-xs">
+                        <label className="font-bold text-[#16324F] flex items-center gap-1.5 shrink-0">
+                          <MapPin className="w-4 h-4 text-[#C89D3C]" />
+                          Link Google Maps:
+                        </label>
+                        <input
+                          type="url"
+                          disabled={!canEdit}
+                          value={prop.mapsUrl || ''}
+                          onChange={(e) =>
+                            setProperties((prev) =>
+                              prev.map((item) =>
+                                item.id === prop.id ? { ...item, mapsUrl: e.target.value } : item
+                              )
+                            )
+                          }
+                          onBlur={(e) =>
+                            setProperties((prev) =>
+                              prev.map((item) =>
+                                item.id === prop.id
+                                  ? {
+                                      ...item,
+                                      mapsUrl: normalizeMapsUrl(
+                                        e.target.value,
+                                        `${item.colony} Tijuana Baja California`
+                                      )
+                                    }
+                                  : item
+                              )
+                            )
+                          }
+                          placeholder="https://maps.app.goo.gl/..."
+                          className="flex-1 min-w-[220px] rounded-lg border border-[#C89D3C]/50 bg-white px-3 py-1.5 text-xs"
+                        />
+                        <a
+                          href={normalizeMapsUrl(prop.mapsUrl, `${prop.colony} Tijuana`)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-[#16324F] text-[#E6C26B] font-semibold flex items-center gap-1 shrink-0"
+                        >
+                          Probar link
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+
                       {/* Editor de Galería de Imágenes (Directora o Asesor asignado) */}
-                      {canEditImgs ? (
+                      {canEdit ? (
                         <PropertyImageManager
                           images={norm.images}
                           coverIndex={norm.coverIndex}
@@ -4995,7 +5118,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                   {formatMoney(detailProperty.price, detailProperty.currency)}
                 </p>
                 <a
-                  href={detailProperty.mapsUrl}
+                  href={normalizeMapsUrl(detailProperty.mapsUrl, `${detailProperty.colony} Tijuana`)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-4 py-2 rounded-lg bg-[#16324F] text-[#E6C26B] text-xs font-semibold flex items-center gap-1.5"
