@@ -43,6 +43,27 @@ import {
 // PERSISTENCIA LOCAL (INDEXEDDB + MIGRACIÓN DESDE LOCALSTORAGE)
 // ============================================================================
 const STORAGE_KEY = 'vision_inmobiliaria_tijuana_v2';
+const DIRECTOR_EMAIL_KEY = 'vision_director_remembered_email_v2';
+
+function getRememberedDirectorEmail() {
+  try {
+    return localStorage.getItem(DIRECTOR_EMAIL_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function setRememberedDirectorEmail(email, enabled) {
+  try {
+    if (enabled && email) {
+      localStorage.setItem(DIRECTOR_EMAIL_KEY, email.toLowerCase().trim());
+    } else {
+      localStorage.removeItem(DIRECTOR_EMAIL_KEY);
+    }
+  } catch {
+    // Ignorar en entornos restringidos
+  }
+}
 const IDB_NAME = 'vision_inmobiliaria_tijuana_db';
 const IDB_STORE = 'app_state';
 const IDB_RECORD_KEY = 'state_v2';
@@ -1289,6 +1310,7 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
+  const [rememberDirector, setRememberDirector] = useState(() => Boolean(getRememberedDirectorEmail()));
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
 
@@ -1359,9 +1381,13 @@ export default function App() {
   ]);
 
   const openLoginModal = () => {
-    setLoginError('');
-    setShowLoginModal(true);
-  };
+  setLoginError('');
+  const savedDirectorEmail = getRememberedDirectorEmail();
+  setLoginEmail(savedDirectorEmail);
+  setLoginPassword('');
+  setRememberDirector(Boolean(savedDirectorEmail));
+  setShowLoginModal(true);
+};
 
   // Filtros catálogo y mapa
   const [filterOperation, setFilterOperation] = useState('Todas');
@@ -1873,6 +1899,11 @@ export default function App() {
       return;
     }
 
+    if (found.accountType === 'Directora') {
+  setRememberedDirectorEmail(found.email, rememberDirector);
+} else {
+  setRememberedDirectorEmail('', false);
+}
     setCurrentUser(found);
     setShowLoginModal(false);
     setActiveTab('crm');
