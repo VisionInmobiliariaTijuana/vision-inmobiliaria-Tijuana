@@ -366,7 +366,7 @@ function PasswordField({
   minLength,
   id,
   name = 'password',
-  autoComplete = 'current-password',
+  autoComplete = 'new-password',
   className = ''
 }) {
   const [visible, setVisible] = useState(false);
