@@ -3676,7 +3676,11 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleCreateAccountSubmit} className="mt-5 space-y-4 text-sm">
+                <form
+  onSubmit={handleCreateAccountSubmit}
+  autoComplete="off"
+  className="mt-5 space-y-4 text-sm"
+>
                   <div>
                     <label className="block text-xs font-bold uppercase text-[#16324F] mb-1">
                       Tipo de Cuenta / Perfil *
