@@ -36,8 +36,7 @@ import {
   Star,
   Link2,
   Percent,
-  Filter,
-  UserCheck
+  Filter
 } from 'lucide-react';
 
 // ============================================================================
@@ -58,25 +57,25 @@ const PROPERTY_STATUS_OPTIONS = [
   'VENDIDA / CERRADA'
 ];
 
-const EMPTY_OWNER_INFO = {
-  name: '',
+const EMPTY_OWNER_DATA = {
+  fullName: '',
   phone: '',
   email: '',
-  capacity: 'Propietario titular',
   rfc: '',
   curp: '',
-  maritalStatus: '',
-  address: ''
-};
-
-const EMPTY_PROMISE_CONTRACT_DATA = {
-  agreedPrice: '',
-  depositAmount: '',
-  paymentModality: 'Crédito Infonavit / Crediterreno / Recurso Propio',
-  signingDate: '',
-  closingDate: '',
-  notaryName: '',
-  specialConditions: ''
+  maritalStatus: 'Soltero/a',
+  spouseName: '',
+  spouseRfc: '',
+  spouseCurp: '',
+  address: '',
+  idType: 'INE / IFE',
+  idNumber: '',
+  nationality: 'Mexicana',
+  occupation: '',
+  deedNumber: '',
+  deedDate: '',
+  notaryInfo: '',
+  powerOfAttorney: ''
 };
 
 // ============================================================================
@@ -262,10 +261,9 @@ function hydratePropertiesList(list) {
       image: norm.image,
       isShared: typeof prop.isShared === 'boolean' ? prop.isShared : pct > 0,
       sharedCommissionPct: Number.isFinite(pct) ? pct : 0,
-      ownerInfo: { ...EMPTY_OWNER_INFO, ...(prop.ownerInfo || {}) },
-      promiseContractData: {
-        ...EMPTY_PROMISE_CONTRACT_DATA,
-        ...(prop.promiseContractData || {})
+      ownerData: {
+        ...EMPTY_OWNER_DATA,
+        ...(prop.ownerData || {})
       }
     };
   });
@@ -640,24 +638,14 @@ const INITIAL_PROPERTIES = hydratePropertiesList([
     infonavitStage: 'Verificación de Polígono y Dictamen Técnico',
     isShared: true,
     sharedCommissionPct: 2.5,
-    ownerInfo: {
-      name: 'Lic. Adriana Arroyo',
+    ownerData: {
+      ...EMPTY_OWNER_DATA,
+      fullName: 'Lic. Adriana Arroyo',
       phone: '664 797 6755',
       email: 'lic.adrianainmobiliaria@gmail.com',
-      capacity: 'Propietario titular',
-      rfc: '',
-      curp: '',
-      maritalStatus: '',
-      address: 'Tijuana, Baja California, México'
-    },
-    promiseContractData: {
-      agreedPrice: '$1,500,000 MXN',
-      depositAmount: '',
-      paymentModality: 'Crediterreno Infonavit / Recurso Propio',
-      signingDate: '',
-      closingDate: '',
-      notaryName: 'Notaría Pública No. 12 de Tijuana',
-      specialConditions: ''
+      maritalStatus: 'Soltero/a',
+      address: 'Tijuana, Baja California, México',
+      nationality: 'Mexicana'
     },
     processFlags: {
       apartado: true,
@@ -734,25 +722,7 @@ const INITIAL_PROPERTIES = hydratePropertiesList([
     infonavitStage: 'Avalúo Infonavit Asignado',
     isShared: true,
     sharedCommissionPct: 2,
-    ownerInfo: {
-      name: 'Lic. Adriana Arroyo',
-      phone: '664 797 6755',
-      email: 'lic.adrianainmobiliaria@gmail.com',
-      capacity: 'Propietario titular',
-      rfc: '',
-      curp: '',
-      maritalStatus: '',
-      address: 'Tijuana, Baja California, México'
-    },
-    promiseContractData: {
-      agreedPrice: '$2,350,000 MXN',
-      depositAmount: '',
-      paymentModality: 'Crédito Infonavit / Bancario',
-      signingDate: '',
-      closingDate: '',
-      notaryName: 'Notaría Pública No. 12 de Tijuana',
-      specialConditions: ''
-    },
+    ownerData: { ...EMPTY_OWNER_DATA },
     processFlags: {
       apartado: true,
       contratoPromesa: true,
@@ -830,25 +800,7 @@ const INITIAL_PROPERTIES = hydratePropertiesList([
     infonavitStage: 'Integración de Expediente',
     isShared: false,
     sharedCommissionPct: 0,
-    ownerInfo: {
-      name: '',
-      phone: '',
-      email: '',
-      capacity: 'Propietario titular',
-      rfc: '',
-      curp: '',
-      maritalStatus: '',
-      address: 'Av. Principal #108, El Florido, Tijuana, B.C.'
-    },
-    promiseContractData: {
-      agreedPrice: '$1,850,000 MXN',
-      depositAmount: '',
-      paymentModality: 'Infonavit / Recurso Propio',
-      signingDate: '',
-      closingDate: '',
-      notaryName: '',
-      specialConditions: ''
-    },
+    ownerData: { ...EMPTY_OWNER_DATA },
     processFlags: {
       apartado: true,
       contratoPromesa: false,
@@ -926,25 +878,7 @@ const INITIAL_PROPERTIES = hydratePropertiesList([
     infonavitStage: 'No aplica (Renta)',
     isShared: false,
     sharedCommissionPct: 0,
-    ownerInfo: {
-      name: 'Lic. Adriana Arroyo',
-      phone: '664 797 6755',
-      email: 'lic.adrianainmobiliaria@gmail.com',
-      capacity: 'Propietario titular',
-      rfc: '',
-      curp: '',
-      maritalStatus: '',
-      address: 'Tijuana, Baja California, México'
-    },
-    promiseContractData: {
-      agreedPrice: '$28,000 MXN / mes',
-      depositAmount: '',
-      paymentModality: 'Renta mensual',
-      signingDate: '',
-      closingDate: '',
-      notaryName: '',
-      specialConditions: ''
-    },
+    ownerData: { ...EMPTY_OWNER_DATA },
     processFlags: {
       apartado: true,
       contratoPromesa: true,
@@ -1142,19 +1076,19 @@ Ciudad: {{CIUDAD_FECHA}}
 Agente / Directora: {{DIRECTORA_NOMBRE}} (Licencia Estatal Folio {{LICENCIA_DIRECTORA}}, Tel: {{TEL_DIRECTORA}}, Correo: {{CORREO_DIRECTORA}})
 
 DATOS DEL VENDEDOR / PROPIETARIO:
-Nombre: {{VENDEDOR_NOMBRE}} | Tel: {{VENDEDOR_TEL}} | Estado Civil: {{VENDEDOR_ESTADO_CIVIL}}
-RFC: {{VENDEDOR_RFC}} | CURP: {{VENDEDOR_CURP}} | Domicilio: {{VENDEDOR_DOMICILIO}}
+Nombre: {{VENDEDOR_NOMBRE}} | Tel: {{VENDEDOR_TEL}} | RFC: {{VENDEDOR_RFC}} | CURP: {{VENDEDOR_CURP}}
+Estado Civil: {{VENDEDOR_ESTADO_CIVIL}} | Domicilio: {{VENDEDOR_DOMICILIO}}
 
 DATOS DEL COMPRADOR:
 Nombre: {{COMPRADOR_NOMBRE}} | RFC: {{COMPRADOR_RFC}} | CURP: {{COMPRADOR_CURP}}
 
 DATOS DEL INMUEBLE / TERRENO:
 Ubicación: {{INMUEBLE_UBICACION}} | Clave Catastral: {{CLAVE_CATASTRAL}} | Folio Real: {{FOLIO_REAL}} | Partida: {{PARTIDA}}
+Escritura: {{VENDEDOR_ESCRITURA}} | Notaría: {{VENDEDOR_NOTARIA}}
 Medidas y Colindancias: {{MEDIDAS_COLINDANCIAS}}
 
 CONDICIONES ECONÓMICAS Y FECHAS:
 Monto de Operación: {{MONTO_OPERACION}} | Apartado / Anticipo: {{MONTO_APARTADO}} | Modalidad: {{MODALIDAD_PAGO}}
-Notaría Asignada: {{NOTARIA_ASIGNADA}} | Condiciones: {{CONDICIONES_ESPECIALES}}
 Fecha de Firma: {{FECHA_FIRMA}} | Vigencia / Cierre Estimado: {{FECHA_CIERRE}}
 
 CLAUSULADO NOM-247-SE-2021:
@@ -1167,13 +1101,12 @@ Se hace entrega de Carta de Derechos del Consumidor, Aviso de Privacidad (LFPDPP
 Fecha: {{FECHA_FIRMA}} — {{CIUDAD_FECHA}}
 
 Oferente / Comprador: {{COMPRADOR_NOMBRE}} (RFC: {{COMPRADOR_RFC}} | CURP: {{COMPRADOR_CURP}})
-Propietario / Vendedor: {{VENDEDOR_NOMBRE}} (Tel: {{VENDEDOR_TEL}} | Estado Civil: {{VENDEDOR_ESTADO_CIVIL}} | RFC: {{VENDEDOR_RFC}} | CURP: {{VENDEDOR_CURP}} | Domicilio: {{VENDEDOR_DOMICILIO}})
+Propietario / Vendedor: {{VENDEDOR_NOMBRE}} (Tel: {{VENDEDOR_TEL}} | RFC: {{VENDEDOR_RFC}} | CURP: {{VENDEDOR_CURP}})
 Inmueble / Terreno: {{INMUEBLE_UBICACION}} (Clave Catastral: {{CLAVE_CATASTRAL}} | Folio Real: {{FOLIO_REAL}})
 Medidas y Colindancias: {{MEDIDAS_COLINDANCIAS}}
 
 Monto Ofertado: {{MONTO_OPERACION}}
 Cantidad Recibida por Apartado: {{MONTO_APARTADO}} ({{MODALIDAD_PAGO}})
-Notaría Asignada: {{NOTARIA_ASIGNADA}}
 Fecha Límite de Formalización / Promesa: {{FECHA_CIERRE}}
 
 Intermedia: {{DIRECTORA_NOMBRE}} — VISIÓN Inmobiliaria Tijuana (Lic. {{LICENCIA_DIRECTORA}}).`
@@ -1184,18 +1117,24 @@ Intermedia: {{DIRECTORA_NOMBRE}} — VISIÓN Inmobiliaria Tijuana (Lic. {{LICENC
     body: `CONTRATO PREPARATORIO DE PROMESA DE COMPRAVENTA
 Lugar y Fecha: {{CIUDAD_FECHA}} — Fecha de Firma: {{FECHA_FIRMA}}
 
-PROPIETARIO VENDEDOR: {{VENDEDOR_NOMBRE}} — Tel: {{VENDEDOR_TEL}} — Estado Civil: {{VENDEDOR_ESTADO_CIVIL}}
-RFC: {{VENDEDOR_RFC}} — CURP: {{VENDEDOR_CURP}} — Domicilio: {{VENDEDOR_DOMICILIO}}
-COMPRADOR: {{COMPRADOR_NOMBRE}} — RFC: {{COMPRADOR_RFC}} — CURP: {{COMPRADOR_CURP}}
+PROPIETARIO VENDEDOR:
+Nombre: {{VENDEDOR_NOMBRE}} | Tel: {{VENDEDOR_TEL}} | Nacionalidad: {{VENDEDOR_NACIONALIDAD}}
+RFC: {{VENDEDOR_RFC}} | CURP: {{VENDEDOR_CURP}} | Identificación: {{VENDEDOR_ID}}
+Estado Civil: {{VENDEDOR_ESTADO_CIVIL}}
+Cónyuge (si aplica): {{VENDEDOR_CONYUGE}}
+Domicilio para notificaciones: {{VENDEDOR_DOMICILIO}}
+
+COMPRADOR:
+Nombre: {{COMPRADOR_NOMBRE}} — RFC: {{COMPRADOR_RFC}} — CURP: {{COMPRADOR_CURP}}
 
 INMUEBLE / TERRENO OBJETO DE LA OPERACIÓN:
 Dirección: {{INMUEBLE_UBICACION}}
+Escritura No.: {{VENDEDOR_ESCRITURA}} | Notaría: {{VENDEDOR_NOTARIA}}
 Clave Catastral: {{CLAVE_CATASTRAL}} | Folio Real: {{FOLIO_REAL}} | Partida: {{PARTIDA}}
 Medidas y Colindancias: {{MEDIDAS_COLINDANCIAS}}
 
 PRECIO PACTADO Y ESQUEMA:
 Precio Total: {{MONTO_OPERACION}} | Anticipo / Enganche / Apartado: {{MONTO_APARTADO}} | Esquema: {{MODALIDAD_PAGO}}
-Notaría Asignada: {{NOTARIA_ASIGNADA}} | Condiciones Especiales: {{CONDICIONES_ESPECIALES}}
 Fecha Compromiso de Escrituración / Cierre: {{FECHA_CIERRE}}
 
 Asesoría y Gestoría: {{DIRECTORA_NOMBRE}} (Lic. {{LICENCIA_DIRECTORA}}, Tel. {{TEL_DIRECTORA}}).`
@@ -1424,7 +1363,7 @@ export default function App() {
     setShowLoginModal(true);
   };
 
-  // Filtros catálogo y mapa estilo Century 21
+  // Filtros catálogo y mapa
   const [filterOperation, setFilterOperation] = useState('Todas');
   const [filterType, setFilterType] = useState('Todos');
   const [filterZone, setFilterZone] = useState('Todas');
@@ -1483,8 +1422,7 @@ export default function App() {
     infonavitStage: 'Verificación de Polígono y Dictamen Técnico',
     isShared: true,
     sharedCommissionPct: 2.5,
-    ownerInfo: { ...EMPTY_OWNER_INFO },
-    promiseContractData: { ...EMPTY_PROMISE_CONTRACT_DATA },
+    ownerData: { ...EMPTY_OWNER_DATA },
     processFlags: {
       apartado: false,
       contratoPromesa: false,
@@ -1543,19 +1481,46 @@ export default function App() {
   const [sofiPropertyId, setSofiPropertyId] = useState('PROP-001');
   const [copiedKey, setCopiedKey] = useState('');
 
+  // Permisos de propiedad
+  const canEditProperty = (prop) =>
+    currentUser?.accountType === 'Directora' || currentUser?.id === prop.advisorId;
+
+  const canViewOwnerData = (prop) => {
+    if (!currentUser) return false;
+    if (currentUser.accountType === 'Directora') return true;
+    return currentUser.id === prop.advisorId;
+  };
+
+  const canViewSharedCommission = (prop) => {
+    if (!currentUser) return false;
+    if (currentUser.accountType === 'Directora') return true;
+    if (currentUser.id === prop.advisorId) return true;
+    const isPartnerRole = [
+      'Asesor',
+      'Colaborador Inmobiliario',
+      'Agente Profesional Inmobiliario'
+    ].includes(currentUser.accountType);
+    return isPartnerRole && currentUser.shareCommission === 'SÍ' && Boolean(prop.isShared);
+  };
+
   // Estado Contratos
   const [contractForm, setContractForm] = useState({
-    docType: 'Contrato de Intermediación Inmobiliaria (NOM-247-SE-2021)',
+    docType: 'Contrato Preparatorio de Promesa de Compraventa',
     propertyId: 'PROP-001',
     ciudadFecha: 'Tijuana, Baja California',
     fechaFirma: new Date().toISOString().slice(0, 10),
     fechaCierre: '',
-    vendedorNombre: 'Lic. Adriana Arroyo',
-    vendedorTel: '664 797 6755',
-    vendedorEstadoCivil: '',
-    vendedorDomicilio: 'Tijuana, Baja California, México',
+    vendedorNombre: '',
+    vendedorTel: '',
     vendedorRfc: '',
     vendedorCurp: '',
+    vendedorEstadoCivil: '',
+    vendedorConyuge: '',
+    vendedorDomicilio: '',
+    vendedorNacionalidad: 'Mexicana',
+    vendedorId: '',
+    vendedorEscritura: '',
+    vendedorNotaria: '',
     compradorNombre: '',
     compradorRfc: '',
     compradorCurp: '',
@@ -1566,51 +1531,39 @@ export default function App() {
     medidasColindancias: '',
     montoOperacion: '',
     montoApartado: '',
-    modalidadPago: 'Crédito Infonavit / Crediterreno / Recurso Propio',
-    notariaAsignada: '',
-    condicionesEspeciales: ''
+    modalidadPago: 'Crédito Infonavit / Crediterreno / Recurso Propio'
   });
   const [contractUploadNotice, setContractUploadNotice] = useState('');
 
-  const canEditProperty = (prop) =>
-    currentUser?.accountType === 'Directora' || currentUser?.id === prop.advisorId;
-
-  // Datos de propietario y promesa de compraventa: SOLO Directora y asesor asignado
-  const canViewOwnerAndPromiseData = (prop) => {
-    if (!currentUser) return false;
-    return currentUser.accountType === 'Directora' || currentUser.id === prop.advisorId;
-  };
-
   useEffect(() => {
     const p = properties.find((item) => item.id === contractForm.propertyId) || properties[0];
-    if (p) {
-      const canSeePrivate = canViewOwnerAndPromiseData(p);
-      const owner = canSeePrivate ? p.ownerInfo || EMPTY_OWNER_INFO : EMPTY_OWNER_INFO;
-      const promise = canSeePrivate
-        ? p.promiseContractData || EMPTY_PROMISE_CONTRACT_DATA
-        : EMPTY_PROMISE_CONTRACT_DATA;
-
-      setContractForm((prev) => ({
-        ...prev,
-        inmuebleUbicacion: p.address || `${p.colony}, Tijuana, B.C.`,
-        claveCatastral: p.cadastralKey || '',
-        folioReal: p.realFolio || '',
-        partida: p.partida || '',
-        medidasColindancias: p.boundaries || `${p.landArea} m² de superficie`,
-        montoOperacion: promise.agreedPrice || formatMoney(p.price, p.currency),
-        montoApartado: promise.depositAmount || prev.montoApartado,
-        modalidadPago: promise.paymentModality || prev.modalidadPago,
-        fechaCierre: promise.closingDate || prev.fechaCierre,
-        notariaAsignada: promise.notaryName || '',
-        condicionesEspeciales: promise.specialConditions || '',
-        vendedorNombre: owner.name || (canSeePrivate ? '' : 'Restringido'),
-        vendedorTel: owner.phone || '',
-        vendedorEstadoCivil: owner.maritalStatus || '',
-        vendedorDomicilio: owner.address || '',
-        vendedorRfc: owner.rfc || '',
-        vendedorCurp: owner.curp || ''
-      }));
-    }
+    if (!p) return;
+    const allowOwner = canViewOwnerData(p);
+    const od = allowOwner ? p.ownerData || {} : {};
+    const conyugeLine =
+      od.maritalStatus === 'Casado/a (Sociedad Conyugal)' && od.spouseName
+        ? `${od.spouseName} (RFC: ${od.spouseRfc || '-'} | CURP: ${od.spouseCurp || '-'})`
+        : 'No aplica';
+    setContractForm((prev) => ({
+      ...prev,
+      vendedorNombre: od.fullName || '',
+      vendedorTel: od.phone || '',
+      vendedorRfc: od.rfc || '',
+      vendedorCurp: od.curp || '',
+      vendedorEstadoCivil: od.maritalStatus || '',
+      vendedorConyuge: conyugeLine,
+      vendedorDomicilio: od.address || '',
+      vendedorNacionalidad: od.nationality || 'Mexicana',
+      vendedorId: od.idNumber ? `${od.idType || 'INE'} ${od.idNumber}` : '',
+      vendedorEscritura: od.deedNumber || '',
+      vendedorNotaria: od.notaryInfo || '',
+      inmuebleUbicacion: p.address || `${p.colony}, Tijuana, B.C.`,
+      claveCatastral: p.cadastralKey || '',
+      folioReal: p.realFolio || '',
+      partida: p.partida || '',
+      medidasColindancias: p.boundaries || `${p.landArea} m² de superficie`,
+      montoOperacion: formatMoney(p.price, p.currency)
+    }));
   }, [contractForm.propertyId, properties, currentUser]);
 
   // Formulario Captación Propietarios
@@ -1632,7 +1585,7 @@ export default function App() {
   });
   const [captureSent, setCaptureSent] = useState(false);
 
-  // Formulario CREAR CUENTA
+  // Formulario CREAR CUENTA (solo SÍ / NO en compartir comisión)
   const [accountTypeReg, setAccountTypeReg] = useState('Asesor');
   const [regForm, setRegForm] = useState({
     name: '',
@@ -1813,7 +1766,7 @@ export default function App() {
   const renderedContractText = useMemo(() => {
     const tpl =
       contractTemplates[contractForm.docType]?.body ||
-      INITIAL_CONTRACT_TEMPLATES['Contrato de Intermediación Inmobiliaria (NOM-247-SE-2021)'].body;
+      INITIAL_CONTRACT_TEMPLATES['Contrato Preparatorio de Promesa de Compraventa'].body;
 
     const replacements = {
       '{{CIUDAD_FECHA}}': contractForm.ciudadFecha || 'Tijuana, Baja California',
@@ -1822,11 +1775,16 @@ export default function App() {
       '{{TEL_DIRECTORA}}': '664 797 6755',
       '{{CORREO_DIRECTORA}}': 'lic.adrianainmobiliaria@gmail.com',
       '{{VENDEDOR_NOMBRE}}': contractForm.vendedorNombre || '[Nombre del Vendedor]',
-      '{{VENDEDOR_TEL}}': contractForm.vendedorTel || '[Teléfono]',
-      '{{VENDEDOR_ESTADO_CIVIL}}': contractForm.vendedorEstadoCivil || '[Estado Civil]',
-      '{{VENDEDOR_DOMICILIO}}': contractForm.vendedorDomicilio || '[Domicilio]',
+      '{{VENDEDOR_TEL}}': contractForm.vendedorTel || '[Teléfono Vendedor]',
       '{{VENDEDOR_RFC}}': contractForm.vendedorRfc || '[RFC Vendedor]',
       '{{VENDEDOR_CURP}}': contractForm.vendedorCurp || '[CURP Vendedor]',
+      '{{VENDEDOR_ESTADO_CIVIL}}': contractForm.vendedorEstadoCivil || '[Estado Civil]',
+      '{{VENDEDOR_CONYUGE}}': contractForm.vendedorConyuge || 'No aplica',
+      '{{VENDEDOR_DOMICILIO}}': contractForm.vendedorDomicilio || '[Domicilio Vendedor]',
+      '{{VENDEDOR_NACIONALIDAD}}': contractForm.vendedorNacionalidad || 'Mexicana',
+      '{{VENDEDOR_ID}}': contractForm.vendedorId || '[Identificación Oficial]',
+      '{{VENDEDOR_ESCRITURA}}': contractForm.vendedorEscritura || '[No. de Escritura]',
+      '{{VENDEDOR_NOTARIA}}': contractForm.vendedorNotaria || '[Notaría]',
       '{{COMPRADOR_NOMBRE}}': contractForm.compradorNombre || '[Nombre del Comprador]',
       '{{COMPRADOR_RFC}}': contractForm.compradorRfc || '[RFC Comprador]',
       '{{COMPRADOR_CURP}}': contractForm.compradorCurp || '[CURP Comprador]',
@@ -1838,8 +1796,6 @@ export default function App() {
       '{{MONTO_OPERACION}}': contractForm.montoOperacion || '[Monto de Operación]',
       '{{MONTO_APARTADO}}': contractForm.montoApartado || '[Monto de Apartado / Anticipo]',
       '{{MODALIDAD_PAGO}}': contractForm.modalidadPago || '[Modalidad de Pago]',
-      '{{NOTARIA_ASIGNADA}}': contractForm.notariaAsignada || '[Notaría Asignada]',
-      '{{CONDICIONES_ESPECIALES}}': contractForm.condicionesEspeciales || '[Condiciones Especiales]',
       '{{FECHA_FIRMA}}': contractForm.fechaFirma || '[Fecha de Firma]',
       '{{FECHA_CIERRE}}': contractForm.fechaCierre || '[Fecha de Cierre / Escritura]'
     };
@@ -1855,6 +1811,23 @@ export default function App() {
     navigator.clipboard?.writeText(text);
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(''), 2000);
+  };
+
+  const updateOwnerField = (propId, field, value) => {
+    setProperties((prev) =>
+      prev.map((item) =>
+        item.id === propId
+          ? {
+              ...item,
+              ownerData: {
+                ...EMPTY_OWNER_DATA,
+                ...(item.ownerData || {}),
+                [field]: value
+              }
+            }
+          : item
+      )
+    );
   };
 
   const handleLoginSubmit = async (e) => {
@@ -2027,18 +2000,6 @@ export default function App() {
     );
   };
 
-  const canViewSharedCommission = (prop) => {
-    if (!currentUser) return false;
-    if (currentUser.accountType === 'Directora') return true;
-    if (currentUser.id === prop.advisorId) return true;
-    const isPartnerRole = [
-      'Asesor',
-      'Colaborador Inmobiliario',
-      'Agente Profesional Inmobiliario'
-    ].includes(currentUser.accountType);
-    return isPartnerRole && currentUser.shareCommission === 'SÍ' && Boolean(prop.isShared);
-  };
-
   const handleUpdatePropertyGallery = (propId, { images, coverIndex }) => {
     setProperties((prev) =>
       prev.map((p) => {
@@ -2073,8 +2034,6 @@ export default function App() {
 
     const pct = newPropForm.isShared ? Math.max(0, Number(newPropForm.sharedCommissionPct) || 0) : 0;
     const colonyLabel = newPropForm.colony || newPropForm.zone;
-    const numericPrice = Number(newPropForm.price) || 1500000;
-
     const created = {
       id: `PROP-${String(properties.length + 1).padStart(3, '0')}`,
       title:
@@ -2093,16 +2052,13 @@ export default function App() {
       infonavitStage: newPropForm.infonavitStage,
       isShared: Boolean(newPropForm.isShared),
       sharedCommissionPct: pct,
-      ownerInfo: { ...EMPTY_OWNER_INFO, ...newPropForm.ownerInfo },
-      promiseContractData: {
-        ...EMPTY_PROMISE_CONTRACT_DATA,
-        ...newPropForm.promiseContractData,
-        agreedPrice:
-          newPropForm.promiseContractData.agreedPrice || formatMoney(numericPrice, 'MXN')
+      ownerData: {
+        ...EMPTY_OWNER_DATA,
+        ...(newPropForm.ownerData || {})
       },
       processFlags: newPropForm.processFlags,
       visibility: newPropForm.visibility,
-      price: numericPrice,
+      price: Number(newPropForm.price) || 1500000,
       currency: 'MXN',
       promoNote: newPropForm.promoNote,
       status: newPropForm.status,
@@ -2156,8 +2112,7 @@ export default function App() {
       status: 'EN VENTA',
       isShared: true,
       sharedCommissionPct: 2.5,
-      ownerInfo: { ...EMPTY_OWNER_INFO },
-      promiseContractData: { ...EMPTY_PROMISE_CONTRACT_DATA },
+      ownerData: { ...EMPTY_OWNER_DATA },
       images: [],
       coverIndex: 0
     }));
@@ -2180,7 +2135,6 @@ export default function App() {
     const isLand = cap.type === 'Terreno';
     const fallbackImg =
       'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=900&q=80';
-    const numericPrice = Number(String(cap.expectedPrice).replace(/[^\d]/g, '')) || 1500000;
     const newProp = {
       id: `PROP-00${properties.length + 1}`,
       title: `${cap.type} en ${cap.operation} — ${cap.colony}`,
@@ -2197,22 +2151,12 @@ export default function App() {
       infonavitStage: 'Por dictaminar',
       isShared: false,
       sharedCommissionPct: 0,
-      ownerInfo: {
-        name: cap.ownerName || '',
+      ownerData: {
+        ...EMPTY_OWNER_DATA,
+        fullName: cap.ownerName || '',
         phone: cap.phone || '',
         email: cap.email || '',
-        capacity: cap.capacity || 'Propietario titular',
-        rfc: '',
-        curp: '',
-        maritalStatus: '',
-        address: `${cap.colony}, Tijuana, B.C.`
-      },
-      promiseContractData: {
-        ...EMPTY_PROMISE_CONTRACT_DATA,
-        agreedPrice: cap.expectedPrice || formatMoney(numericPrice, 'MXN'),
-        paymentModality: isLand
-          ? 'Crediterreno Infonavit / Recurso Propio'
-          : 'Crédito Infonavit / Bancario / Contado'
+        address: cap.colony ? `${cap.colony}, Tijuana, B.C.` : ''
       },
       processFlags: {
         apartado: false,
@@ -2240,7 +2184,7 @@ export default function App() {
         advisorFields: ['address', 'cadastralKey', 'processStage', 'infonavitStage', 'processFlags'],
         directorOnlyFields: ['realFolio', 'partida', 'boundaries', 'advisorId']
       },
-      price: numericPrice,
+      price: Number(String(cap.expectedPrice).replace(/[^\d]/g, '')) || 1500000,
       currency: 'MXN',
       promoNote: 'Captación verificada',
       status: cap.operation === 'Renta' ? 'EN RENTA' : 'EN VENTA',
@@ -2401,11 +2345,12 @@ export default function App() {
             : `CONTRATO CARGADO (${file.name.toUpperCase()}) — VISIÓN INMOBILIARIA TIJUANA
 Archivo fuente: ${file.name} | Lugar: {{CIUDAD_FECHA}} | Fecha Firma: {{FECHA_FIRMA}}
 
-VENDEDOR: {{VENDEDOR_NOMBRE}} (Tel: {{VENDEDOR_TEL}} | Estado Civil: {{VENDEDOR_ESTADO_CIVIL}} | RFC: {{VENDEDOR_RFC}} | CURP: {{VENDEDOR_CURP}} | Domicilio: {{VENDEDOR_DOMICILIO}})
+VENDEDOR: {{VENDEDOR_NOMBRE}} (Tel: {{VENDEDOR_TEL}} | RFC: {{VENDEDOR_RFC}} | CURP: {{VENDEDOR_CURP}})
+Estado Civil: {{VENDEDOR_ESTADO_CIVIL}} | Domicilio: {{VENDEDOR_DOMICILIO}}
 COMPRADOR: {{COMPRADOR_NOMBRE}} (RFC: {{COMPRADOR_RFC}} | CURP: {{COMPRADOR_CURP}})
 INMUEBLE / TERRENO: {{INMUEBLE_UBICACION}} | Clave Catastral: {{CLAVE_CATASTRAL}} | Folio Real: {{FOLIO_REAL}} | Partida: {{PARTIDA}}
 Medidas y Colindancias: {{MEDIDAS_COLINDANCIAS}}
-Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modalidad: {{MODALIDAD_PAGO}} | Notaría: {{NOTARIA_ASIGNADA}} | Cierre: {{FECHA_CIERRE}}`;
+Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modalidad: {{MODALIDAD_PAGO}} | Cierre: {{FECHA_CIERRE}}`;
       }
 
       setContractTemplates((prev) => ({
@@ -2474,7 +2419,7 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
       ? leads
       : leads.filter((l) => l.advisorId === currentUser?.id);
 
-  // Renderizado de datos sensibles (NUNCA muestra propietario ni promesa de compraventa en público)
+  // Renderizado de datos sensibles (NUNCA muestra ownerData ni comisión compartida en vista pública)
   const renderPropertySensitiveInfo = (prop) => {
     const isDirector = currentUser?.accountType === 'Directora';
     const isAdvisor = Boolean(currentUser) && !isDirector;
@@ -3427,4 +3372,2773 @@ Monto de Operación: {{MONTO_OPERACION}} | Apartado: {{MONTO_APARTADO}} | Modali
               <p className="text-xs font-bold uppercase tracking-widest text-[#9E7621]">
                 Red de Apoyo Legal y Valuación • Tijuana, B.C.
               </p>
-              <h1 className="text-2xl sm:text-3
+              <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#16324F] mt-1">
+                Notarías y Peritos Valuadores
+              </h1>
+            </div>
+
+            <section className="bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-2xl p-6 space-y-4">
+              <h2 className="text-lg font-bold text-[#16324F] flex items-center gap-2">
+                <Building2 className="w-5 h-5 text-[#C89D3C]" />
+                Notarías Públicas Registradas
+              </h2>
+              <div className="grid md:grid-cols-2 gap-4">
+                {notaries.map((n) => (
+                  <div
+                    key={n.id}
+                    className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#EFE6D5] text-xs space-y-1"
+                  >
+                    <p className="font-bold text-sm text-[#16324F]">{n.name}</p>
+                    <p>
+                      <strong>Titular:</strong> {n.notary}
+                    </p>
+                    <p>
+                      <strong>Tel:</strong> {n.phone} • <strong>Correo:</strong> {n.email}
+                    </p>
+                    <p>
+                      <strong>Ubicación:</strong> {n.address}
+                    </p>
+                    <p className="text-[#16324F]/80">
+                      <strong>Especialidad:</strong> {n.specialty}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newNotary.name.trim()) return;
+                  setNotaries((prev) => [
+                    ...prev,
+                    { id: `NOT-0${prev.length + 1}`, ...newNotary }
+                  ]);
+                  setNewNotary({
+                    name: '',
+                    notary: '',
+                    phone: '',
+                    email: '',
+                    address: '',
+                    specialty: ''
+                  });
+                }}
+                className="pt-3 border-t border-[#EFE6D5] grid sm:grid-cols-3 gap-2 text-xs"
+              >
+                <input
+                  placeholder="Nombre de Notaría *"
+                  value={newNotary.name}
+                  onChange={(e) => setNewNotary({ ...newNotary, name: e.target.value })}
+                  className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                />
+                <input
+                  placeholder="Notario Titular"
+                  value={newNotary.notary}
+                  onChange={(e) => setNewNotary({ ...newNotary, notary: e.target.value })}
+                  className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                />
+                <input
+                  placeholder="Teléfono"
+                  value={newNotary.phone}
+                  onChange={(e) => setNewNotary({ ...newNotary, phone: e.target.value })}
+                  className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                />
+                <input
+                  placeholder="Dirección en Tijuana"
+                  value={newNotary.address}
+                  onChange={(e) => setNewNotary({ ...newNotary, address: e.target.value })}
+                  className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                />
+                <input
+                  placeholder="Especialidad / Trámites"
+                  value={newNotary.specialty}
+                  onChange={(e) => setNewNotary({ ...newNotary, specialty: e.target.value })}
+                  className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                />
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#16324F] text-[#E6C26B] font-semibold px-3 py-2"
+                >
+                  + Agregar Notaría
+                </button>
+              </form>
+            </section>
+
+            <section className="bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-2xl p-6 space-y-4">
+              <h2 className="text-lg font-bold text-[#16324F] flex items-center gap-2">
+                <Scale className="w-5 h-5 text-[#C89D3C]" />
+                Peritos Valuadores y Tipos de Avalúo
+              </h2>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                {appraisers.map((p) => (
+                  <div
+                    key={p.id}
+                    className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#EFE6D5] text-xs space-y-1.5"
+                  >
+                    <p className="font-bold text-sm text-[#16324F]">{p.name}</p>
+                    <p>
+                      <strong>Cédula / Padrón:</strong> {p.license}
+                    </p>
+                    <p>
+                      <strong>Tel:</strong> {p.phone} • <strong>Correo:</strong> {p.email}
+                    </p>
+                    {p.colonies?.length > 0 && (
+                      <p>
+                        <strong>Colonias:</strong> {p.colonies.join(', ')}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {(p.appraisalTypes || []).map((t) => (
+                        <span
+                          key={t}
+                          className="px-2 py-0.5 rounded bg-[#16324F] text-[#E6C26B] text-[11px] font-semibold"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newAppraiser.name.trim()) return;
+                  setAppraisers((prev) => [
+                    ...prev,
+                    {
+                      id: `PER-0${prev.length + 1}`,
+                      name: newAppraiser.name,
+                      license: newAppraiser.license,
+                      phone: newAppraiser.phone,
+                      email: newAppraiser.email,
+                      colonies: newAppraiser.coloniesText
+                        .split(',')
+                        .map((c) => c.trim())
+                        .filter(Boolean),
+                      appraisalTypes: newAppraiser.appraisalTypes
+                    }
+                  ]);
+                  setNewAppraiser({
+                    name: '',
+                    license: '',
+                    phone: '',
+                    email: '',
+                    coloniesText: '',
+                    appraisalTypes: []
+                  });
+                }}
+                className="pt-3 border-t border-[#EFE6D5] space-y-3 text-xs"
+              >
+                <div className="grid sm:grid-cols-3 gap-2">
+                  <input
+                    placeholder="Nombre del Perito *"
+                    value={newAppraiser.name}
+                    onChange={(e) => setNewAppraiser({ ...newAppraiser, name: e.target.value })}
+                    className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                  />
+                  <input
+                    placeholder="Cédula / Registro / Colegio"
+                    value={newAppraiser.license}
+                    onChange={(e) => setNewAppraiser({ ...newAppraiser, license: e.target.value })}
+                    className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                  />
+                  <input
+                    placeholder="Teléfono / WhatsApp"
+                    value={newAppraiser.phone}
+                    onChange={(e) => setNewAppraiser({ ...newAppraiser, phone: e.target.value })}
+                    className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                  />
+                </div>
+                <input
+                  placeholder="Colonias que atiende en Tijuana (separadas por coma)"
+                  value={newAppraiser.coloniesText}
+                  onChange={(e) =>
+                    setNewAppraiser({ ...newAppraiser, coloniesText: e.target.value })
+                  }
+                  className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                />
+                <div className="flex flex-wrap gap-2">
+                  {APPRAISAL_TYPES.map((item) => {
+                    const checked = newAppraiser.appraisalTypes.includes(item.label);
+                    return (
+                      <label
+                        key={item.id}
+                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F7F3EB] border border-[#EFE6D5] cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setNewAppraiser((prev) => ({
+                              ...prev,
+                              appraisalTypes: checked
+                                ? prev.appraisalTypes.filter((x) => x !== item.label)
+                                : [...prev.appraisalTypes, item.label]
+                            }))
+                          }
+                        />
+                        {item.label}
+                      </label>
+                    );
+                  })}
+                </div>
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#16324F] text-[#E6C26B] font-semibold px-4 py-2"
+                >
+                  + Agregar Perito al Directorio
+                </button>
+              </form>
+            </section>
+          </div>
+        )}
+
+        {/* VISTA 5: CREAR CUENTA */}
+        {activeTab === 'registro' && (
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+            <div className="bg-[#FCFBF8] border border-[#C89D3C]/60 rounded-2xl p-6 sm:p-8 shadow-sm">
+              <div className="flex items-center gap-2 text-[#9E7621] text-xs font-bold uppercase tracking-wider">
+                <UserPlus className="w-4 h-4" />
+                VISIÓN Inmobiliaria Tijuana
+              </div>
+              <h1 className="text-2xl font-serif font-bold text-[#16324F] mt-1">
+                CREAR CUENTA
+              </h1>
+              <p className="text-sm text-[#16324F]/80 mt-1">
+                Selecciona tu perfil para registrarte: Asesor de oficina, Colaborador
+                Inmobiliario, Agente Profesional Inmobiliario, Perito, Asesor Infonavit,
+                Tramitador, Comprador o Vendedor.
+              </p>
+
+              {regSent ? (
+                <div className="mt-6 p-5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-sm">
+                  <strong>¡Cuenta enviada!</strong> Tu registro quedó guardado con tu contraseña
+                  personal cifrada en estado <strong>Pendiente de aprobación</strong>. Una vez
+                  aprobada por Dirección, podrás ingresar con tu correo y contraseña.
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRegSent(false);
+                      setRegForm({
+                        name: '',
+                        phone: '',
+                        email: '',
+                        address: '',
+                        hasExperience: 'No',
+                        experienceDuration: '',
+                        hasCar: 'Sí',
+                        driverLicense: '',
+                        coloniesText: '',
+                        shareCommission: 'SÍ',
+                        license: '',
+                        infonavitCert: '',
+                        otherCerts: '',
+                        appraisalTypes: [],
+                        password: ''
+                      });
+                    }}
+                    className="mt-3 block px-4 py-1.5 rounded-lg bg-[#16324F] text-white text-xs font-semibold"
+                  >
+                    Registrar otra cuenta
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleCreateAccountSubmit} className="mt-5 space-y-4 text-sm">
+                  <div>
+                    <label className="block text-xs font-bold uppercase text-[#16324F] mb-1">
+                      Tipo de Cuenta / Perfil *
+                    </label>
+                    <select
+                      value={accountTypeReg}
+                      onChange={(e) => setAccountTypeReg(e.target.value)}
+                      className="w-full rounded-lg border border-[#C89D3C] bg-white px-3 py-2.5 font-semibold"
+                    >
+                      <option value="Asesor">Asesor (Equipo directo en oficina)</option>
+                      <option value="Colaborador Inmobiliario">Colaborador Inmobiliario</option>
+                      <option value="Agente Profesional Inmobiliario">
+                        Agente Profesional Inmobiliario (Compartir Comisión)
+                      </option>
+                      <option value="Perito">Perito Valuador</option>
+                      <option value="Asesor Infonavit">Asesor Infonavit</option>
+                      <option value="Tramitador">Tramitador</option>
+                      <option value="Comprador">Comprador</option>
+                      <option value="Vendedor">Vendedor</option>
+                    </select>
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <input
+                      required
+                      name="name"
+                      autoComplete="name"
+                      placeholder="Nombre completo *"
+                      value={regForm.name}
+                      onChange={(e) => setRegForm({ ...regForm, name: e.target.value })}
+                      className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                    />
+                    <input
+                      required
+                      name="tel"
+                      autoComplete="tel"
+                      placeholder="Teléfono / WhatsApp *"
+                      value={regForm.phone}
+                      onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
+                      className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                    />
+                    <input
+                      required
+                      type="email"
+                      name="email"
+                      autoComplete="username"
+                      placeholder="Correo electrónico *"
+                      value={regForm.email}
+                      onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
+                      className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                    />
+                    <input
+                      required
+                      name="street-address"
+                      autoComplete="street-address"
+                      placeholder="Dirección completa *"
+                      value={regForm.address}
+                      onChange={(e) => setRegForm({ ...regForm, address: e.target.value })}
+                      className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                    />
+                  </div>
+
+                  {[
+                    'Asesor',
+                    'Colaborador Inmobiliario',
+                    'Agente Profesional Inmobiliario',
+                    'Perito'
+                  ].includes(accountTypeReg) && (
+                    <div className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#EFE6D5] space-y-3">
+                      <div className="grid sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold mb-1">
+                            ¿Tiene experiencia en inmobiliarias?
+                          </label>
+                          <select
+                            value={regForm.hasExperience}
+                            onChange={(e) =>
+                              setRegForm({ ...regForm, hasExperience: e.target.value })
+                            }
+                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
+                          >
+                            <option value="No">No</option>
+                            <option value="Sí">Sí</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold mb-1">
+                            ¿Cuánto tiempo de experiencia?
+                          </label>
+                          <input
+                            placeholder="Ej. 3 años / 6 meses"
+                            value={regForm.experienceDuration}
+                            onChange={(e) =>
+                              setRegForm({ ...regForm, experienceDuration: e.target.value })
+                            }
+                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold mb-1">
+                            ¿Cuenta con automóvil propio?
+                          </label>
+                          <select
+                            value={regForm.hasCar}
+                            onChange={(e) => setRegForm({ ...regForm, hasCar: e.target.value })}
+                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
+                          >
+                            <option value="Sí">Sí</option>
+                            <option value="No">No</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold mb-1">
+                            Licencia automotriz
+                          </label>
+                          <input
+                            placeholder="Número o vigencia de licencia de conducir"
+                            value={regForm.driverLicense}
+                            onChange={(e) =>
+                              setRegForm({ ...regForm, driverLicense: e.target.value })
+                            }
+                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {[
+                    'Asesor',
+                    'Colaborador Inmobiliario',
+                    'Agente Profesional Inmobiliario'
+                  ].includes(accountTypeReg) && (
+                    <div className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#C89D3C]/50 space-y-3">
+                      <div>
+                        <label className="block text-xs font-bold text-[#16324F] mb-1">
+                          ¿Deseas compartir comisión? (SÍ / NO) *
+                        </label>
+                        <select
+                          value={regForm.shareCommission}
+                          onChange={(e) =>
+                            setRegForm({ ...regForm, shareCommission: e.target.value })
+                          }
+                          className="w-full sm:w-56 rounded-lg border border-[#C89D3C] bg-white px-3 py-2 text-xs font-bold"
+                        >
+                          <option value="SÍ">SÍ</option>
+                          <option value="NO">NO</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold mb-1">
+                          Colonias que atiende (separadas por coma)
+                        </label>
+                        <input
+                          placeholder="Ej. Casa Blanca, Las Torres, El Pípila, Zona Río"
+                          value={regForm.coloniesText}
+                          onChange={(e) =>
+                            setRegForm({ ...regForm, coloniesText: e.target.value })
+                          }
+                          className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {accountTypeReg === 'Agente Profesional Inmobiliario' && (
+                    <div className="p-4 rounded-xl bg-amber-50/80 border border-[#C89D3C] space-y-3">
+                      <div>
+                        <label className="block text-xs font-bold text-[#16324F] mb-1">
+                          Número de Licencia Inmobiliaria (Obligatorio para avanzar) *
+                        </label>
+                        <input
+                          required
+                          placeholder="Escribe tu número de licencia inmobiliaria *"
+                          value={regForm.license}
+                          onChange={(e) => setRegForm({ ...regForm, license: e.target.value })}
+                          className="w-full rounded-lg border border-[#C89D3C] bg-white px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <div className="grid sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold mb-1">
+                            Certificación Infonavit
+                          </label>
+                          <input
+                            placeholder="Ej. EC0903.02 / Folio de certificación"
+                            value={regForm.infonavitCert}
+                            onChange={(e) =>
+                              setRegForm({ ...regForm, infonavitCert: e.target.value })
+                            }
+                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold mb-1">
+                            Otras certificaciones
+                          </label>
+                          <input
+                            placeholder="AMPI, CONOCER, diplomados, etc."
+                            value={regForm.otherCerts}
+                            onChange={(e) =>
+                              setRegForm({ ...regForm, otherCerts: e.target.value })
+                            }
+                            className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {accountTypeReg === 'Perito' && (
+                    <div className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#C89D3C]/50 space-y-2.5">
+                      <p className="text-xs font-bold text-[#16324F]">
+                        Tipos de avalúos que realiza:
+                      </p>
+                      {APPRAISAL_TYPES.map((appItem) => {
+                        const checked = regForm.appraisalTypes.includes(appItem.label);
+                        return (
+                          <label
+                            key={appItem.id}
+                            className="flex items-start gap-2.5 p-2 rounded-lg bg-white border border-[#EFE6D5] text-xs cursor-pointer"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setRegForm((prev) => ({
+                                  ...prev,
+                                  appraisalTypes: checked
+                                    ? prev.appraisalTypes.filter((x) => x !== appItem.label)
+                                    : [...prev.appraisalTypes, appItem.label]
+                                }))
+                              }
+                              className="mt-0.5"
+                            />
+                            <span>
+                              <strong>{appItem.label}:</strong> {appItem.desc}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div>
+                    <label
+                      htmlFor="reg-password"
+                      className="block text-xs font-semibold mb-1"
+                    >
+                      Crea tu contraseña personal (mínimo 8 caracteres) *
+                    </label>
+                    <PasswordField
+                      id="reg-password"
+                      name="new-password"
+                      autoComplete="new-password"
+                      required
+                      minLength={8}
+                      value={regForm.password}
+                      onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
+                      placeholder="Escribe tu contraseña personal"
+                    />
+                  </div>
+
+                  {regError && <p className="text-xs font-semibold text-rose-700">{regError}</p>}
+
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 rounded-xl bg-[#16324F] text-[#FCFBF8] font-semibold text-sm hover:bg-[#1e4268] transition"
+                  >
+                    Completar Registro de Cuenta
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* VISTA 6: CRM INTEGRAL */}
+        {activeTab === 'crm' && currentUser && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+            <div className="bg-[#16324F] text-[#FCFBF8] rounded-2xl p-5 mb-6 flex flex-wrap items-center justify-between gap-4 border border-[#C89D3C]">
+              <div>
+                <p className="text-xs uppercase tracking-widest text-[#E6C26B]">
+                  Panel Operativo CRM • Control de Acceso RBAC
+                </p>
+                <h1 className="text-xl sm:text-2xl font-serif font-bold mt-0.5">
+                  Bienvenida, {currentUser.name} ({currentUser.accountType})
+                </h1>
+              </div>
+
+              <div className="flex flex-wrap gap-2 text-xs">
+                {[
+                  { id: 'inventario', label: 'Inventario & Proceso Venta' },
+                  { id: 'precalificador', label: 'Pre-Calificador MUO 2026' },
+                  { id: 'leads', label: `Leads Omnicanal (${visibleCrmLeads.length})` },
+                  ...(currentUser.accountType === 'Directora'
+                    ? [{ id: 'captaciones', label: `Captaciones Web (${captures.length})` }]
+                    : []),
+                  { id: 'sofi', label: 'SOFI (IA Marketing & SEO)' },
+                  { id: 'contratos', label: 'Contratos & Vista Previa Editable' },
+                  ...(currentUser.accountType === 'Directora'
+                    ? [{ id: 'equipo', label: 'Equipo & Seguridad' }]
+                    : [])
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setCrmTab(tab.id)}
+                    className={`px-3 py-2 rounded-lg font-semibold transition ${
+                      crmTab === tab.id
+                        ? 'bg-[#C89D3C] text-[#16324F]'
+                        : 'bg-white/10 text-[#FCFBF8] hover:bg-white/20'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* SUBMÓDULO CRM 1: INVENTARIO + FILTRO COMPARTIDAS + COMISIÓN PRIVADA + EXPEDIENTE PROPIETARIO */}
+            {crmTab === 'inventario' && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-[#16324F]">
+                      Inventario, Expediente del Propietario y Comisión Compartida
+                    </h2>
+                    <p className="text-xs text-[#16324F]/75">
+                      {currentUser.accountType === 'Directora'
+                        ? 'Vista global: los datos del propietario son visibles únicamente para Dirección y el asesor asignado.'
+                        : 'Mostrando propiedades de tu cartera y compartidas (los datos personales del propietario solo aparecen en tus asignadas).'}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1.5 bg-white border border-[#C89D3C]/60 rounded-xl px-2.5 py-1.5 text-xs">
+                      <Filter className="w-3.5 h-3.5 text-[#9E7621]" />
+                      <select
+                        value={crmSharedFilter}
+                        onChange={(e) => setCrmSharedFilter(e.target.value)}
+                        aria-label="Filtrar propiedades compartidas"
+                        className="bg-transparent font-semibold text-[#16324F] focus:outline-none"
+                      >
+                        <option value="todas">Todas ({baseCrmProperties.length})</option>
+                        <option value="compartidas">
+                          Solo compartidas ({sharedCountInCrm})
+                        </option>
+                        <option value="privadas">
+                          Solo privadas ({baseCrmProperties.length - sharedCountInCrm})
+                        </option>
+                      </select>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPropForm((v) => !v)}
+                      className="px-4 py-2 rounded-xl bg-[#16324F] text-[#E6C26B] text-xs font-bold flex items-center gap-1.5 hover:bg-[#1e4268]"
+                    >
+                      <Plus className="w-4 h-4" />
+                      {showNewPropForm ? 'Cerrar formulario' : 'Agregar Nueva Propiedad'}
+                    </button>
+                  </div>
+                </div>
+
+                {showNewPropForm && (
+                  <form
+                    onSubmit={handleCreateProperty}
+                    className="bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl p-6 space-y-4 text-xs shadow-sm"
+                  >
+                    <h3 className="font-bold text-base text-[#16324F]">
+                      Alta Completa de Propiedad / Terreno en Tijuana
+                    </h3>
+
+                    <div className="grid sm:grid-cols-3 gap-3">
+                      <input
+                        required
+                        placeholder="Título de la propiedad *"
+                        value={newPropForm.title}
+                        onChange={(e) => setNewPropForm({ ...newPropForm, title: e.target.value })}
+                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                      />
+                      <select
+                        value={newPropForm.operation}
+                        onChange={(e) =>
+                          setNewPropForm({ ...newPropForm, operation: e.target.value })
+                        }
+                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                      >
+                        <option>Venta</option>
+                        <option>Renta</option>
+                      </select>
+                      <select
+                        value={newPropForm.type}
+                        onChange={(e) => setNewPropForm({ ...newPropForm, type: e.target.value })}
+                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                      >
+                        <option>Terreno</option>
+                        <option>Casa</option>
+                        <option>Departamento</option>
+                        <option>Oficina</option>
+                        <option>Local comercial</option>
+                      </select>
+                      <input
+                        required
+                        placeholder="Colonia / Fraccionamiento *"
+                        value={newPropForm.colony}
+                        onChange={(e) => setNewPropForm({ ...newPropForm, colony: e.target.value })}
+                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                      />
+                      <input
+                        placeholder="Dirección completa"
+                        value={newPropForm.address}
+                        onChange={(e) => setNewPropForm({ ...newPropForm, address: e.target.value })}
+                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                      />
+                      <input
+                        type="number"
+                        required
+                        placeholder="Precio (MXN) *"
+                        value={newPropForm.price}
+                        onChange={(e) => setNewPropForm({ ...newPropForm, price: e.target.value })}
+                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                      />
+                    </div>
+
+                    {/* Datos Privados del Propietario en Alta */}
+                    <div className="p-3.5 rounded-xl bg-slate-50 border border-[#16324F]/30 space-y-2.5">
+                      <p className="font-bold text-[#16324F] flex items-center gap-1.5">
+                        <Lock className="w-3.5 h-3.5 text-[#C89D3C]" />
+                        Datos Privados del Propietario (Solo Directora y asesor asignado)
+                      </p>
+                      <div className="grid sm:grid-cols-3 gap-2">
+                        <input
+                          placeholder="Nombre completo del propietario"
+                          value={newPropForm.ownerData.fullName}
+                          onChange={(e) =>
+                            setNewPropForm((prev) => ({
+                              ...prev,
+                              ownerData: { ...prev.ownerData, fullName: e.target.value }
+                            }))
+                          }
+                          className="rounded-lg border border-[#C89D3C]/40 bg-white px-2.5 py-1.5"
+                        />
+                        <input
+                          placeholder="Teléfono / WhatsApp"
+                          value={newPropForm.ownerData.phone}
+                          onChange={(e) =>
+                            setNewPropForm((prev) => ({
+                              ...prev,
+                              ownerData: { ...prev.ownerData, phone: e.target.value }
+                            }))
+                          }
+                          className="rounded-lg border border-[#C89D3C]/40 bg-white px-2.5 py-1.5"
+                        />
+                        <input
+                          placeholder="Correo electrónico"
+                          value={newPropForm.ownerData.email}
+                          onChange={(e) =>
+                            setNewPropForm((prev) => ({
+                              ...prev,
+                              ownerData: { ...prev.ownerData, email: e.target.value }
+                            }))
+                          }
+                          className="rounded-lg border border-[#C89D3C]/40 bg-white px-2.5 py-1.5"
+                        />
+                        <input
+                          placeholder="RFC (con homoclave)"
+                          value={newPropForm.ownerData.rfc}
+                          onChange={(e) =>
+                            setNewPropForm((prev) => ({
+                              ...prev,
+                              ownerData: { ...prev.ownerData, rfc: e.target.value.toUpperCase() }
+                            }))
+                          }
+                          className="rounded-lg border border-[#C89D3C]/40 bg-white px-2.5 py-1.5"
+                        />
+                        <input
+                          placeholder="CURP"
+                          value={newPropForm.ownerData.curp}
+                          onChange={(e) =>
+                            setNewPropForm((prev) => ({
+                              ...prev,
+                              ownerData: { ...prev.ownerData, curp: e.target.value.toUpperCase() }
+                            }))
+                          }
+                          className="rounded-lg border border-[#C89D3C]/40 bg-white px-2.5 py-1.5"
+                        />
+                        <select
+                          value={newPropForm.ownerData.maritalStatus}
+                          onChange={(e) =>
+                            setNewPropForm((prev) => ({
+                              ...prev,
+                              ownerData: { ...prev.ownerData, maritalStatus: e.target.value }
+                            }))
+                          }
+                          className="rounded-lg border border-[#C89D3C]/40 bg-white px-2.5 py-1.5"
+                        >
+                          <option>Soltero/a</option>
+                          <option>Casado/a (Sociedad Conyugal)</option>
+                          <option>Casado/a (Separación de Bienes)</option>
+                          <option>Divorciado/a</option>
+                          <option>Viudo/a</option>
+                          <option>Unión Libre</option>
+                        </select>
+                        <input
+                          placeholder="Domicilio actual del propietario"
+                          value={newPropForm.ownerData.address}
+                          onChange={(e) =>
+                            setNewPropForm((prev) => ({
+                              ...prev,
+                              ownerData: { ...prev.ownerData, address: e.target.value }
+                            }))
+                          }
+                          className="sm:col-span-2 rounded-lg border border-[#C89D3C]/40 bg-white px-2.5 py-1.5"
+                        />
+                        <input
+                          placeholder="No. de Escritura / Notaría"
+                          value={newPropForm.ownerData.deedNumber}
+                          onChange={(e) =>
+                            setNewPropForm((prev) => ({
+                              ...prev,
+                              ownerData: { ...prev.ownerData, deedNumber: e.target.value }
+                            }))
+                          }
+                          className="rounded-lg border border-[#C89D3C]/40 bg-white px-2.5 py-1.5"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Bloque de Comisión Compartida (PRIVADO CRM) */}
+                    <div className="p-3.5 rounded-xl bg-amber-50/80 border border-[#C89D3C] flex flex-wrap items-center justify-between gap-4">
+                      <label className="flex items-center gap-2 font-bold text-[#16324F] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(newPropForm.isShared)}
+                          onChange={(e) =>
+                            setNewPropForm({ ...newPropForm, isShared: e.target.checked })
+                          }
+                        />
+                        Propiedad compartida con agentes/colaboradores
+                      </label>
+
+                      {newPropForm.isShared && (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <label className="flex items-center gap-1.5 font-semibold text-[#16324F]">
+                            <Percent className="w-3.5 h-3.5 text-[#9E7621]" />
+                            % comisión compartida:
+                            <input
+                              type="number"
+                              step="0.1"
+                              min="0"
+                              max="100"
+                              value={newPropForm.sharedCommissionPct}
+                              onChange={(e) =>
+                                setNewPropForm({
+                                  ...newPropForm,
+                                  sharedCommissionPct: e.target.value
+                                })
+                              }
+                              className="w-20 rounded-lg border border-[#C89D3C] bg-white px-2.5 py-1 text-right font-bold"
+                            />
+                          </label>
+                          <span className="px-2.5 py-1 rounded-lg bg-[#16324F] text-[#E6C26B] font-bold">
+                            Total estimado:{' '}
+                            {formatMoney(
+                              calcSharedCommissionAmount(
+                                newPropForm.price,
+                                newPropForm.sharedCommissionPct
+                              )
+                            )}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-semibold mb-1">
+                          Enlace de Google Maps de esta propiedad
+                        </label>
+                        <input
+                          type="url"
+                          placeholder="https://maps.app.goo.gl/... o https://www.google.com/maps/..."
+                          value={newPropForm.mapsUrl}
+                          onChange={(e) =>
+                            setNewPropForm({ ...newPropForm, mapsUrl: e.target.value })
+                          }
+                          className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold mb-1">Estatus inicial</label>
+                        <select
+                          value={newPropForm.status}
+                          onChange={(e) =>
+                            setNewPropForm({ ...newPropForm, status: e.target.value })
+                          }
+                          className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2 font-semibold"
+                        >
+                          {PROPERTY_STATUS_OPTIONS.map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <PropertyImageManager
+                      images={newPropForm.images}
+                      coverIndex={newPropForm.coverIndex}
+                      maxImages={MAX_PROPERTY_IMAGES}
+                      title="Imágenes de la nueva propiedad (sube o pega enlaces, máx. 20)"
+                      onChange={({ images, coverIndex }) =>
+                        setNewPropForm((prev) => ({ ...prev, images, coverIndex }))
+                      }
+                    />
+
+                    <div className="grid sm:grid-cols-3 gap-3">
+                      <input
+                        placeholder="Clave catastral"
+                        value={newPropForm.cadastralKey}
+                        onChange={(e) =>
+                          setNewPropForm({ ...newPropForm, cadastralKey: e.target.value })
+                        }
+                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                      />
+                      <input
+                        placeholder="Folio real"
+                        value={newPropForm.realFolio}
+                        onChange={(e) =>
+                          setNewPropForm({ ...newPropForm, realFolio: e.target.value })
+                        }
+                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                      />
+                      <input
+                        placeholder="Partida"
+                        value={newPropForm.partida}
+                        onChange={(e) =>
+                          setNewPropForm({ ...newPropForm, partida: e.target.value })
+                        }
+                        className="rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                      />
+                    </div>
+
+                    <input
+                      placeholder="Medidas y colindancias (Norte, Sur, Oriente, Poniente, superficie m²)"
+                      value={newPropForm.boundaries}
+                      onChange={(e) =>
+                        setNewPropForm({ ...newPropForm, boundaries: e.target.value })
+                      }
+                      className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                    />
+
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-semibold mb-1">
+                          Estatus del proceso de venta
+                        </label>
+                        <select
+                          value={newPropForm.processStage}
+                          onChange={(e) =>
+                            setNewPropForm({ ...newPropForm, processStage: e.target.value })
+                          }
+                          className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                        >
+                          {SALE_PROCESS_STAGES.map((st) => (
+                            <option key={st}>{st}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-semibold mb-1">
+                          Etapa del proceso INFONAVIT (si aplica)
+                        </label>
+                        <input
+                          placeholder="Ej. Avalúo, Visto bueno, Dictamen técnico, Firma notaría"
+                          value={newPropForm.infonavitStage}
+                          onChange={(e) =>
+                            setNewPropForm({ ...newPropForm, infonavitStage: e.target.value })
+                          }
+                          className="w-full rounded-lg border border-[#C89D3C]/40 bg-white px-3 py-2"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-3">
+                      {[
+                        ['apartado', 'Apartado'],
+                        ['contratoPromesa', 'Contrato de Promesa'],
+                        ['avaluo', 'Avalúo'],
+                        ['certificadoHipotecario', 'Certificado Hipotecario'],
+                        ['certificadoFiscal', 'Certificado Fiscal'],
+                        ['certificadoCespt', 'Certificado CESPT'],
+                        ['predialCorriente', 'Predial al Corriente'],
+                        ['luzCorriente', 'Luz al Corriente'],
+                        ['infonavitActivo', 'Trámite INFONAVIT']
+                      ].map(([key, lbl]) => (
+                        <label key={key} className="flex items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(newPropForm.processFlags[key])}
+                            onChange={() =>
+                              setNewPropForm((prev) => ({
+                                ...prev,
+                                processFlags: {
+                                  ...prev.processFlags,
+                                  [key]: !prev.processFlags[key]
+                                }
+                              }))
+                            }
+                          />
+                          {lbl}
+                        </label>
+                      ))}
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="px-5 py-2.5 rounded-xl bg-[#16324F] text-[#E6C26B] font-bold"
+                    >
+                      Guardar Propiedad en Inventario
+                    </button>
+                  </form>
+                )}
+
+                {visibleCrmProperties.length === 0 && (
+                  <div className="bg-[#FCFBF8] border border-[#EFE6D5] rounded-xl p-6 text-center text-sm text-[#16324F]/75">
+                    No hay propiedades que coincidan con el filtro seleccionado.
+                  </div>
+                )}
+
+                {visibleCrmProperties.map((prop) => {
+                  const check = evaluatePropertyChecklist(prop);
+                  const norm = normalizePropertyImages(prop);
+                  const canEdit = canEditProperty(prop);
+                  const canSeeOwner = canViewOwnerData(prop);
+                  const canSeeShared = canViewSharedCommission(prop);
+                  const sharedAmount = calcSharedCommissionAmount(
+                    prop.price,
+                    prop.sharedCommissionPct
+                  );
+
+                  const checklistLabels =
+                    prop.checklistType === 'Terreno'
+                      ? {
+                          escrituraPrivadaRPPC:
+                            'Escritura pública individual privada inscrita en RPPC Baja California',
+                          libreGravamen: 'Certificado libre de gravamen vigente',
+                          predialAlCorriente: 'Boleta predial pagada al año en curso',
+                          usoSueloHabitacional:
+                            'Uso de suelo habitacional o mixto habitacional autorizado',
+                          poligonoUrbanoInfonavit:
+                            'Ubicado dentro de polígono urbano consolidado Infonavit (cerca de salud/escuelas/transporte)',
+                          serviciosPieLote:
+                            'Servicios básicos a pie de lote (agua CESPT, drenaje, luz CFE y acceso trazado)',
+                          fueraZonaRiesgo:
+                            'Dictamen seguro fuera de zona de riesgo (sin arroyos, laderas inestables ni ductos)'
+                        }
+                      : {
+                          escrituraInscritaRPPC:
+                            'Escritura pública inscrita en RPPC Baja California',
+                          libreGravamenOCartaSaldo:
+                            'Libre de gravamen o carta saldo condicionada vigente',
+                          predialAguaLuzAlDia:
+                            'Predial, agua (CESPT) y luz (CFE) al corriente sin adeudos',
+                          usoSueloHabitacional: 'Uso de suelo 100 % habitacional',
+                          vidaUtil30Anos:
+                            'Dictamen estructural con vida útil remanente mínima de 30 años',
+                          habitabilidadYEcotecnologias:
+                            'Condiciones de habitabilidad y ecotecnologías completas'
+                        };
+
+                  const vis = prop.visibility || {
+                    publicFields: [],
+                    advisorFields: [],
+                    directorOnlyFields: []
+                  };
+
+                  return (
+                    <div
+                      key={prop.id}
+                      className="bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-xl p-5 shadow-sm space-y-4"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#EFE6D5]">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-bold px-2 py-0.5 rounded bg-[#EFE6D5]">
+                              {prop.id} • {prop.checklistType}
+                            </span>
+                            <span
+                              className={`text-xs font-bold px-2.5 py-0.5 rounded ${getStatusBadgeClass(
+                                prop.status
+                              )}`}
+                            >
+                              {prop.status}
+                            </span>
+                            {prop.isShared && (
+                              <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-[#C89D3C]/50">
+                                Compartida
+                              </span>
+                            )}
+                            <span
+                              className={`text-xs font-bold px-2.5 py-0.5 rounded ${
+                                check.isReady
+                                  ? 'bg-emerald-700 text-white'
+                                  : 'bg-amber-600 text-white'
+                              }`}
+                            >
+                              {check.label} ({check.passed}/{check.total} • {check.percentage}%)
+                            </span>
+                            <span className="text-xs text-[#16324F]/70">
+                              Asesor: {prop.advisorName}
+                            </span>
+                          </div>
+                          <h3 className="font-bold text-base text-[#16324F] mt-1">{prop.title}</h3>
+                          <p className="text-xs font-semibold text-[#16324F]/80">
+                            Valor de venta: {formatMoney(prop.price, prop.currency)}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <select
+                            disabled={!canEdit}
+                            value={prop.processStage || 'Disponible / Promoción'}
+                            onChange={(e) =>
+                              setProperties((prev) =>
+                                prev.map((item) =>
+                                  item.id === prop.id
+                                    ? { ...item, processStage: e.target.value }
+                                    : item
+                                )
+                              )
+                            }
+                            className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5 text-xs font-semibold"
+                          >
+                            {SALE_PROCESS_STAGES.map((st) => (
+                              <option key={st}>{st}</option>
+                            ))}
+                          </select>
+
+                          <select
+                            disabled={!canEdit}
+                            value={prop.status}
+                            onChange={(e) =>
+                              setProperties((prev) =>
+                                prev.map((item) =>
+                                  item.id === prop.id ? { ...item, status: e.target.value } : item
+                                )
+                              )
+                            }
+                            className="rounded-lg border border-[#C89D3C] bg-white px-2.5 py-1.5 text-xs font-semibold"
+                          >
+                            {PROPERTY_STATUS_OPTIONS.map((st) => (
+                              <option key={st} value={st}>
+                                {st}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Comisión Compartida (SOLO visible en CRM para autorizados) */}
+                      {canSeeShared && (
+                        <div className="p-3.5 rounded-xl bg-amber-50/80 border border-[#C89D3C]/70 flex flex-wrap items-center justify-between gap-3 text-xs">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <label className="flex items-center gap-1.5 font-bold text-[#16324F] cursor-pointer">
+                              <input
+                                type="checkbox"
+                                disabled={!canEdit}
+                                checked={Boolean(prop.isShared)}
+                                onChange={(e) =>
+                                  setProperties((prev) =>
+                                    prev.map((item) =>
+                                      item.id === prop.id
+                                        ? {
+                                            ...item,
+                                            isShared: e.target.checked,
+                                            sharedCommissionPct: e.target.checked
+                                              ? item.sharedCommissionPct || 0
+                                              : 0
+                                          }
+                                        : item
+                                    )
+                                  )
+                                }
+                              />
+                              Compartir comisión (solo equipo CRM)
+                            </label>
+
+                            {prop.isShared && (
+                              <label className="flex items-center gap-1.5 font-semibold text-[#16324F]">
+                                <Percent className="w-3.5 h-3.5 text-[#9E7621]" />
+                                % comisión compartida:
+                                <input
+                                  type="number"
+                                  step="0.1"
+                                  min="0"
+                                  max="100"
+                                  disabled={!canEdit}
+                                  value={prop.sharedCommissionPct ?? 0}
+                                  onChange={(e) =>
+                                    setProperties((prev) =>
+                                      prev.map((item) =>
+                                        item.id === prop.id
+                                          ? {
+                                              ...item,
+                                              sharedCommissionPct: Math.max(
+                                                0,
+                                                Number(e.target.value) || 0
+                                              )
+                                            }
+                                          : item
+                                      )
+                                    )
+                                  }
+                                  className="w-20 rounded-lg border border-[#C89D3C] bg-white px-2 py-1 text-right font-bold"
+                                />
+                              </label>
+                            )}
+                          </div>
+
+                          {prop.isShared && (
+                            <span className="px-3 py-1 rounded-lg bg-[#16324F] text-[#E6C26B] font-bold">
+                              Comisión compartida estimada: {formatMoney(sharedAmount, prop.currency)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Enlace de Google Maps individual de la propiedad */}
+                      <div className="p-3 rounded-xl bg-[#F7F3EB] border border-[#C89D3C]/40 flex flex-wrap items-center gap-2 text-xs">
+                        <label className="font-bold text-[#16324F] flex items-center gap-1.5 shrink-0">
+                          <MapPin className="w-4 h-4 text-[#C89D3C]" />
+                          Link Google Maps:
+                        </label>
+                        <input
+                          type="url"
+                          disabled={!canEdit}
+                          value={prop.mapsUrl || ''}
+                          onChange={(e) =>
+                            setProperties((prev) =>
+                              prev.map((item) =>
+                                item.id === prop.id ? { ...item, mapsUrl: e.target.value } : item
+                              )
+                            )
+                          }
+                          onBlur={(e) =>
+                            setProperties((prev) =>
+                              prev.map((item) =>
+                                item.id === prop.id
+                                  ? {
+                                      ...item,
+                                      mapsUrl: normalizeMapsUrl(
+                                        e.target.value,
+                                        `${item.colony} Tijuana Baja California`
+                                      )
+                                    }
+                                  : item
+                              )
+                            )
+                          }
+                          placeholder="https://maps.app.goo.gl/..."
+                          className="flex-1 min-w-[220px] rounded-lg border border-[#C89D3C]/50 bg-white px-3 py-1.5 text-xs"
+                        />
+                        <a
+                          href={normalizeMapsUrl(prop.mapsUrl, `${prop.colony} Tijuana`)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-[#16324F] text-[#E6C26B] font-semibold flex items-center gap-1 shrink-0"
+                        >
+                          Probar link
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+
+                      {/* Editor de Galería de Imágenes */}
+                      {canEdit ? (
+                        <PropertyImageManager
+                          images={norm.images}
+                          coverIndex={norm.coverIndex}
+                          maxImages={MAX_PROPERTY_IMAGES}
+                          title={`Imágenes de ${prop.id} (Portada, borrar o agregar, máx. 20)`}
+                          onChange={(nextGallery) =>
+                            handleUpdatePropertyGallery(prop.id, nextGallery)
+                          }
+                        />
+                      ) : (
+                        <div className="p-3 rounded-lg bg-[#F7F3EB] border border-[#EFE6D5] text-xs text-[#16324F]/75">
+                          Galería: {norm.images.length} foto(s) • Solo la Directora o el asesor
+                          asignado ({prop.advisorName}) pueden editar imágenes.
+                        </div>
+                      )}
+
+                      {/* Expediente Privado del Propietario (SOLO Directora y Asesor Asignado) */}
+                      {canSeeOwner && (
+                        <div className="p-3.5 rounded-xl bg-slate-50 border border-[#16324F]/30 space-y-2.5 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="font-bold text-[#16324F] flex items-center gap-1.5">
+                              <Lock className="w-3.5 h-3.5 text-[#C89D3C]" />
+                              Expediente Privado del Propietario (Solo Directora y asesor asignado)
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setContractForm((prev) => ({
+                                  ...prev,
+                                  docType: 'Contrato Preparatorio de Promesa de Compraventa',
+                                  propertyId: prop.id
+                                }));
+                                setCrmTab('contratos');
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-[#16324F] text-[#E6C26B] text-[11px] font-semibold"
+                            >
+                              Usar en Contrato de Promesa
+                            </button>
+                          </div>
+
+                          <div className="grid sm:grid-cols-3 gap-2">
+                            <input
+                              placeholder="Nombre completo del propietario"
+                              value={prop.ownerData?.fullName || ''}
+                              onChange={(e) => updateOwnerField(prop.id, 'fullName', e.target.value)}
+                              className="rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                            />
+                            <input
+                              placeholder="Teléfono / WhatsApp"
+                              value={prop.ownerData?.phone || ''}
+                              onChange={(e) => updateOwnerField(prop.id, 'phone', e.target.value)}
+                              className="rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                            />
+                            <input
+                              placeholder="Correo electrónico"
+                              value={prop.ownerData?.email || ''}
+                              onChange={(e) => updateOwnerField(prop.id, 'email', e.target.value)}
+                              className="rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                            />
+                            <input
+                              placeholder="RFC (con homoclave)"
+                              value={prop.ownerData?.rfc || ''}
+                              onChange={(e) =>
+                                updateOwnerField(prop.id, 'rfc', e.target.value.toUpperCase())
+                              }
+                              className="rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                            />
+                            <input
+                              placeholder="CURP"
+                              value={prop.ownerData?.curp || ''}
+                              onChange={(e) =>
+                                updateOwnerField(prop.id, 'curp', e.target.value.toUpperCase())
+                              }
+                              className="rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                            />
+                            <select
+                              value={prop.ownerData?.maritalStatus || 'Soltero/a'}
+                              onChange={(e) =>
+                                updateOwnerField(prop.id, 'maritalStatus', e.target.value)
+                              }
+                              className="rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                            >
+                              <option>Soltero/a</option>
+                              <option>Casado/a (Sociedad Conyugal)</option>
+                              <option>Casado/a (Separación de Bienes)</option>
+                              <option>Divorciado/a</option>
+                              <option>Viudo/a</option>
+                              <option>Unión Libre</option>
+                            </select>
+                            <input
+                              placeholder="Dirección completa del propietario"
+                              value={prop.ownerData?.address || ''}
+                              onChange={(e) => updateOwnerField(prop.id, 'address', e.target.value)}
+                              className="sm:col-span-2 rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                            />
+                            <input
+                              placeholder="Nacionalidad"
+                              value={prop.ownerData?.nationality || 'Mexicana'}
+                              onChange={(e) =>
+                                updateOwnerField(prop.id, 'nationality', e.target.value)
+                              }
+                              className="rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                            />
+                            <input
+                              placeholder="Identificación (ej. INE clave elector)"
+                              value={prop.ownerData?.idNumber || ''}
+                              onChange={(e) => updateOwnerField(prop.id, 'idNumber', e.target.value)}
+                              className="rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                            />
+                            <input
+                              placeholder="No. de Escritura"
+                              value={prop.ownerData?.deedNumber || ''}
+                              onChange={(e) =>
+                                updateOwnerField(prop.id, 'deedNumber', e.target.value)
+                              }
+                              className="rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                            />
+                            <input
+                              placeholder="Notaría / Ciudad (ej. Notaría 12 Tijuana)"
+                              value={prop.ownerData?.notaryInfo || ''}
+                              onChange={(e) =>
+                                updateOwnerField(prop.id, 'notaryInfo', e.target.value)
+                              }
+                              className="rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                            />
+                          </div>
+
+                          {prop.ownerData?.maritalStatus === 'Casado/a (Sociedad Conyugal)' && (
+                            <div className="grid sm:grid-cols-3 gap-2 pt-2 border-t border-slate-200">
+                              <input
+                                placeholder="Nombre del cónyuge"
+                                value={prop.ownerData?.spouseName || ''}
+                                onChange={(e) =>
+                                  updateOwnerField(prop.id, 'spouseName', e.target.value)
+                                }
+                                className="rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                              />
+                              <input
+                                placeholder="RFC del cónyuge"
+                                value={prop.ownerData?.spouseRfc || ''}
+                                onChange={(e) =>
+                                  updateOwnerField(
+                                    prop.id,
+                                    'spouseRfc',
+                                    e.target.value.toUpperCase()
+                                  )
+                                }
+                                className="rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                              />
+                              <input
+                                placeholder="CURP del cónyuge"
+                                value={prop.ownerData?.spouseCurp || ''}
+                                onChange={(e) =>
+                                  updateOwnerField(
+                                    prop.id,
+                                    'spouseCurp',
+                                    e.target.value.toUpperCase()
+                                  )
+                                }
+                                className="rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Datos registrales */}
+                      <div className="grid sm:grid-cols-4 gap-2 text-xs">
+                        <div>
+                          <label className="block font-semibold mb-0.5">Clave Catastral</label>
+                          <input
+                            value={prop.cadastralKey || ''}
+                            onChange={(e) =>
+                              setProperties((prev) =>
+                                prev.map((item) =>
+                                  item.id === prop.id
+                                    ? { ...item, cadastralKey: e.target.value }
+                                    : item
+                                )
+                              )
+                            }
+                            className="w-full rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-semibold mb-0.5">Folio Real</label>
+                          <input
+                            value={prop.realFolio || ''}
+                            onChange={(e) =>
+                              setProperties((prev) =>
+                                prev.map((item) =>
+                                  item.id === prop.id
+                                    ? { ...item, realFolio: e.target.value }
+                                    : item
+                                )
+                              )
+                            }
+                            className="w-full rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-semibold mb-0.5">Partida</label>
+                          <input
+                            value={prop.partida || ''}
+                            onChange={(e) =>
+                              setProperties((prev) =>
+                                prev.map((item) =>
+                                  item.id === prop.id
+                                    ? { ...item, partida: e.target.value }
+                                    : item
+                                )
+                              )
+                            }
+                            className="w-full rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-semibold mb-0.5">Avance INFONAVIT</label>
+                          <input
+                            value={prop.infonavitStage || ''}
+                            onChange={(e) =>
+                              setProperties((prev) =>
+                                prev.map((item) =>
+                                  item.id === prop.id
+                                    ? { ...item, infonavitStage: e.target.value }
+                                    : item
+                                )
+                              )
+                            }
+                            className="w-full rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="text-xs">
+                        <label className="block font-semibold mb-0.5">Medidas y Colindancias</label>
+                        <input
+                          value={prop.boundaries || ''}
+                          onChange={(e) =>
+                            setProperties((prev) =>
+                              prev.map((item) =>
+                                item.id === prop.id
+                                  ? { ...item, boundaries: e.target.value }
+                                  : item
+                              )
+                            )
+                          }
+                          className="w-full rounded border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                        />
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 text-xs">
+                        {[
+                          ['apartado', 'Apartado'],
+                          ['contratoPromesa', 'Contrato de Promesa'],
+                          ['avaluo', 'Avalúo'],
+                          ['certificadoHipotecario', 'Cert. Hipotecario'],
+                          ['certificadoFiscal', 'Cert. Fiscal'],
+                          ['certificadoCespt', 'Cert. CESPT'],
+                          ['predialCorriente', 'Predial al Corriente'],
+                          ['luzCorriente', 'Luz al Corriente'],
+                          ['infonavitActivo', 'Proceso INFONAVIT']
+                        ].map(([fk, fl]) => (
+                          <label
+                            key={fk}
+                            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F7F3EB] border border-[#EFE6D5] cursor-pointer"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={Boolean((prop.processFlags || {})[fk])}
+                              onChange={() => toggleProcessFlag(prop.id, fk)}
+                            />
+                            {fl}
+                          </label>
+                        ))}
+                      </div>
+
+                      {currentUser.accountType === 'Directora' && (
+                        <div className="p-3 rounded-xl bg-[#F7F3EB] border border-[#C89D3C]/40 text-xs">
+                          <p className="font-bold text-[#16324F] mb-2 flex items-center gap-1.5">
+                            <Layers className="w-3.5 h-3.5 text-[#C89D3C]" />
+                            Visibilidad de datos sensibles (Público / Asesor / Solo Directora):
+                          </p>
+                          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            {[
+                              ['address', 'Dirección exacta'],
+                              ['cadastralKey', 'Clave catastral'],
+                              ['realFolio', 'Folio real'],
+                              ['partida', 'Partida'],
+                              ['boundaries', 'Medidas y colindancias'],
+                              ['processStage', 'Estatus proceso / INFONAVIT']
+                            ].map(([fieldKey, fieldTitle]) => {
+                              const currentAud = vis.publicFields.includes(fieldKey)
+                                ? 'public'
+                                : vis.advisorFields.includes(fieldKey)
+                                ? 'advisor'
+                                : 'director';
+                              return (
+                                <div
+                                  key={fieldKey}
+                                  className="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-[#EFE6D5]"
+                                >
+                                  <span className="truncate">{fieldTitle}</span>
+                                  <select
+                                    value={currentAud}
+                                    onChange={(e) =>
+                                      toggleFieldVisibility(prop.id, fieldKey, e.target.value)
+                                    }
+                                    className="rounded border border-[#C89D3C]/50 px-1.5 py-0.5 text-[11px] font-semibold"
+                                  >
+                                    <option value="public">Público</option>
+                                    <option value="advisor">Asesor</option>
+                                    <option value="director">Solo Directora</option>
+                                  </select>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="grid sm:grid-cols-2 gap-2">
+                        {Object.entries(checklistLabels).map(([key, labelText]) => {
+                          const checked = Boolean(prop.checklist[key]);
+                          return (
+                            <label
+                              key={key}
+                              className={`flex items-start gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition ${
+                                checked
+                                  ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
+                                  : 'bg-[#F7F3EB]/60 border-[#EFE6D5] text-[#16324F]/85'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleChecklistItem(prop.id, key)}
+                                className="mt-0.5 rounded text-[#16324F]"
+                              />
+                              <span>{labelText}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* SUBMÓDULO CRM 2: PRE-CALIFICADOR MUO */}
+            {crmTab === 'precalificador' && (
+              <div className="grid lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-7 bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-xl p-6 shadow-sm">
+                  <h2 className="text-lg font-bold text-[#16324F] flex items-center gap-2">
+                    <Calculator className="w-5 h-5 text-[#C89D3C]" />
+                    Pre-Calificador de Compradores (Reglas MUO / Infonavit 2026)
+                  </h2>
+                  <p className="text-xs text-[#16324F]/75 mt-1">
+                    Evalúa continuidad laboral, edad + plazo (tope 70 hombres / 75 mujeres),
+                    Subcuenta de Vivienda, endeudamiento y modalidad (incluyendo Crediterreno y
+                    Unamos Créditos).
+                  </p>
+
+                  <div className="mt-4 grid sm:grid-cols-2 gap-3 text-sm">
+                    <input
+                      placeholder="Nombre del prospecto"
+                      value={muoForm.buyerName}
+                      onChange={(e) => setMuoForm({ ...muoForm, buyerName: e.target.value })}
+                      className="rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
+                    />
+                    <input
+                      placeholder="WhatsApp (664...)"
+                      value={muoForm.buyerPhone}
+                      onChange={(e) => setMuoForm({ ...muoForm, buyerPhone: e.target.value })}
+                      className="rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
+                    />
+
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Modalidad Infonavit</label>
+                      <select
+                        value={muoForm.modality}
+                        onChange={(e) => setMuoForm({ ...muoForm, modality: e.target.value })}
+                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
+                      >
+                        <option>Individual</option>
+                        <option>Unamos Créditos</option>
+                        <option>Crédito Conyugal</option>
+                        <option>Cofinavit</option>
+                        <option>Crediterreno</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Género (Tope Edad)</label>
+                      <select
+                        value={muoForm.gender}
+                        onChange={(e) => setMuoForm({ ...muoForm, gender: e.target.value })}
+                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
+                      >
+                        <option>Mujer</option>
+                        <option>Hombre</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Edad actual (años)</label>
+                      <input
+                        type="number"
+                        value={muoForm.age}
+                        onChange={(e) => setMuoForm({ ...muoForm, age: Number(e.target.value) })}
+                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        Bimestres continuos cotizando
+                      </label>
+                      <input
+                        type="number"
+                        value={muoForm.continuousBimesters}
+                        onChange={(e) =>
+                          setMuoForm({ ...muoForm, continuousBimesters: Number(e.target.value) })
+                        }
+                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        Ingreso mensual comprobable (MXN)
+                      </label>
+                      <input
+                        type="number"
+                        value={muoForm.monthlyIncome}
+                        onChange={(e) =>
+                          setMuoForm({ ...muoForm, monthlyIncome: Number(e.target.value) })
+                        }
+                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        Saldo Subcuenta de Vivienda (MXN)
+                      </label>
+                      <input
+                        type="number"
+                        value={muoForm.subcuentaBalance}
+                        onChange={(e) =>
+                          setMuoForm({ ...muoForm, subcuentaBalance: Number(e.target.value) })
+                        }
+                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        Deudas mensuales actuales (MXN)
+                      </label>
+                      <input
+                        type="number"
+                        value={muoForm.monthlyDebt}
+                        onChange={(e) =>
+                          setMuoForm({ ...muoForm, monthlyDebt: Number(e.target.value) })
+                        }
+                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">
+                        Consulta Buró de Crédito
+                      </label>
+                      <select
+                        value={muoForm.buroStatus}
+                        onChange={(e) => setMuoForm({ ...muoForm, buroStatus: e.target.value })}
+                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
+                      >
+                        <option>Bueno (sin atrasos)</option>
+                        <option>Regular (atrasos menores)</option>
+                        <option>Crítico (quebrantos vigentes)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 bg-[#16324F] text-[#FCFBF8] rounded-xl p-6 border border-[#C89D3C] flex flex-col justify-between">
+                  <div>
+                    <span
+                      className={`inline-block px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                        muoResult.semaphore === 'Verde'
+                          ? 'bg-emerald-500 text-emerald-950'
+                          : muoResult.semaphore === 'Amarillo'
+                          ? 'bg-[#C89D3C] text-[#16324F]'
+                          : 'bg-rose-500 text-white'
+                      }`}
+                    >
+                      Semáforo MUO: {muoResult.semaphore}
+                    </span>
+
+                    <p className="text-xs text-[#EFE6D5]/80 mt-4">
+                      Capacidad neta estimada de compra (Crédito + Subcuenta − titulación):
+                    </p>
+                    <p className="text-3xl font-bold text-[#E6C26B] mt-1">
+                      {formatMoney(muoResult.netPurchasePower)}
+                    </p>
+
+                    <div className="grid grid-cols-2 gap-3 mt-4 p-3 rounded-lg bg-white/10 text-xs">
+                      <div>
+                        <span className="block text-[#EFE6D5]/70">Plazo máximo por edad</span>
+                        <strong>{muoResult.maxTermYears} años</strong>
+                      </div>
+                      <div>
+                        <span className="block text-[#EFE6D5]/70">Relación Deuda/Ingreso</span>
+                        <strong>{muoResult.dtiRatio}%</strong>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-[#EFE6D5] mt-4 leading-relaxed">
+                      {muoResult.diagnosis}
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      if (!muoForm.buyerName.trim()) return;
+                      setLeads((prev) => [
+                        {
+                          id: `LEAD-${104 + prev.length}`,
+                          name: muoForm.buyerName,
+                          phone: muoForm.buyerPhone || '664 000 0000',
+                          channel: 'Pre-Calificador MUO',
+                          interest: `Búsqueda hasta ${formatMoney(muoResult.netPurchasePower)}`,
+                          modality: muoForm.modality,
+                          muoScore: `${muoResult.semaphore} — ${formatMoney(
+                            muoResult.netPurchasePower
+                          )}`,
+                          estimatedBudget: muoResult.netPurchasePower,
+                          advisorId: currentUser.id,
+                          notes: muoResult.diagnosis,
+                          createdAt: 'Justo ahora'
+                        },
+                        ...prev
+                      ]);
+                      setCrmTab('leads');
+                    }}
+                    className="mt-6 w-full py-2.5 rounded-xl bg-[#C89D3C] text-[#16324F] font-bold text-xs hover:bg-[#E6C26B] transition"
+                  >
+                    Guardar Comprador en mi Cartera de Leads
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* SUBMÓDULO CRM 3: LEADS */}
+            {crmTab === 'leads' && (
+              <div className="space-y-3">
+                <h2 className="text-lg font-bold text-[#16324F]">
+                  Clientes Potenciales (Web VIVI, WhatsApp Business, Facebook Ads e Instagram)
+                </h2>
+                {visibleCrmLeads.map((lead) => (
+                  <div
+                    key={lead.id}
+                    className="bg-[#FCFBF8] border border-[#C89D3C]/40 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-[#16324F]">{lead.name}</span>
+                        <span className="text-xs px-2 py-0.5 rounded bg-[#16324F] text-[#E6C26B]">
+                          {lead.channel}
+                        </span>
+                        <span className="text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-semibold">
+                          {lead.muoScore}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#16324F]/85 mt-1">
+                        <strong>Interés:</strong> {lead.interest} • <strong>Modalidad:</strong>{' '}
+                        {lead.modality}
+                      </p>
+                      <p className="text-xs text-[#16324F]/70 mt-1">{lead.notes}</p>
+                    </div>
+
+                    <a
+                      href={`https://wa.me/52${lead.phone.replace(/\D/g, '')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3.5 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 hover:bg-emerald-800"
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                      Contactar {lead.phone}
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* SUBMÓDULO CRM 4: CAPTACIONES */}
+            {crmTab === 'captaciones' && currentUser.accountType === 'Directora' && (
+              <div className="space-y-3">
+                <h2 className="text-lg font-bold text-[#16324F]">
+                  Captaciones Recibidas desde “Quiero Vender / Rentar” (Bandeja Privada Dirección)
+                </h2>
+                {captures.map((cap) => (
+                  <div
+                    key={cap.id}
+                    className="bg-[#FCFBF8] border border-[#C89D3C]/60 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4"
+                  >
+                    <div>
+                      <span className="text-xs font-bold uppercase text-[#9E7621]">
+                        {cap.operation} • {cap.type} • {cap.receivedAt}
+                      </span>
+                      <h3 className="font-bold text-base text-[#16324F] mt-0.5">
+                        {cap.colony} — {cap.expectedPrice} ({cap.area})
+                      </h3>
+                      <p className="text-xs text-[#16324F]/80 mt-1">
+                        Propietario: <strong>{cap.ownerName}</strong> ({cap.capacity}) • Tel:{' '}
+                        <strong>{cap.phone}</strong>
+                      </p>
+                      <p className="text-xs text-[#16324F]/75 mt-1">
+                        Legal: {cap.hasDeed} • {cap.lienStatus} • Predial: {cap.predialPaid}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => approveCaptureToInventory(cap)}
+                      className="px-4 py-2 rounded-lg bg-[#16324F] text-[#E6C26B] text-xs font-semibold hover:bg-[#1e4268]"
+                    >
+                      Aprobar y Pasar al Inventario
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* SUBMÓDULO CRM 5: SOFI */}
+            {crmTab === 'sofi' && sofiContent && (
+              <div className="bg-[#FCFBF8] border border-[#C89D3C]/60 rounded-xl p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#9E7621] flex items-center gap-1">
+                      <Sparkles className="w-4 h-4" />
+                      SOFI • Sistema de Optimización y Fomento Inmobiliario
+                    </span>
+                    <h2 className="text-lg font-bold text-[#16324F] mt-0.5">
+                      Generador Automático de SEO, Meta Ads, Marketplace y Guiones Faceless
+                    </h2>
+                  </div>
+
+                  <select
+                    value={sofiPropertyId}
+                    onChange={(e) => setSofiPropertyId(e.target.value)}
+                    className="rounded-lg border border-[#C89D3C] bg-white px-3 py-2 text-xs font-semibold"
+                  >
+                    {properties.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.id} — {p.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-4">
+                  {[
+                    {
+                      key: 'seo',
+                      title: 'Meta Etiquetas SEO Local (Google Tijuana)',
+                      body: `${sofiContent.seoTitle}\n\n${sofiContent.seoMeta}`
+                    },
+                    {
+                      key: 'meta',
+                      title: 'Anuncio Meta Ads (Facebook & Instagram)',
+                      body: sofiContent.metaAds
+                    },
+                    {
+                      key: 'mkt',
+                      title: 'Publicación Facebook Marketplace & Grupos',
+                      body: sofiContent.marketplace
+                    },
+                    {
+                      key: 'reel',
+                      title: 'Guion Vlog / Reel Sin Rostro (20-30 seg)',
+                      body: sofiContent.reelScript
+                    }
+                  ].map((block) => (
+                    <div
+                      key={block.key}
+                      className="p-4 rounded-xl bg-[#F7F3EB]/80 border border-[#EFE6D5] flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <h3 className="font-bold text-xs uppercase text-[#16324F]">
+                            {block.title}
+                          </h3>
+                          <button
+                            onClick={() => handleCopy(block.key, block.body)}
+                            className="px-2.5 py-1 rounded bg-[#16324F] text-[#FCFBF8] text-[11px] flex items-center gap-1"
+                          >
+                            {copiedKey === block.key ? (
+                              <>
+                                <Check className="w-3 h-3 text-[#C89D3C]" />
+                                Copiado
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3 text-[#C89D3C]" />
+                                Copiar
+                              </>
+                            )}
+                          </button>
+                        </div>
+                        <pre className="whitespace-pre-wrap font-sans text-xs text-[#16324F]/90 leading-relaxed">
+                          {block.body}
+                        </pre>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* SUBMÓDULO CRM 6: CONTRATOS */}
+            {crmTab === 'contratos' && (
+              <div className="grid lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-5 bg-[#FCFBF8] border border-[#C89D3C]/50 rounded-xl p-5 space-y-3 text-xs">
+                  <h2 className="text-base font-bold text-[#16324F] flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-[#C89D3C]" />
+                    Plantilla, Carga/Reemplazo y Datos Editables
+                  </h2>
+
+                  <div>
+                    <label className="block font-semibold mb-1">Tipo de Contrato / Formato</label>
+                    <select
+                      value={contractForm.docType}
+                      onChange={(e) =>
+                        setContractForm({ ...contractForm, docType: e.target.value })
+                      }
+                      className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
+                    >
+                      {Object.keys(contractTemplates).map((docKey) => (
+                        <option key={docKey}>{docKey}</option>
+                      ))}
+                    </select>
+                    <p className="text-[11px] text-[#16324F]/65 mt-1">
+                      Archivo activo:{' '}
+                      <strong>{contractTemplates[contractForm.docType]?.fileName}</strong> (
+                      {contractTemplates[contractForm.docType]?.fileFormat})
+                    </p>
+                  </div>
+
+                  <label className="flex items-center justify-center gap-2 p-2.5 rounded-lg border border-dashed border-[#C89D3C] bg-[#F7F3EB] cursor-pointer font-semibold text-[#16324F] hover:bg-[#EFE6D5]">
+                    <Upload className="w-4 h-4 text-[#9E7621]" />
+                    Cargar y reemplazar contrato (.docx, .pdf, .html, .txt)
+                    <input
+                      type="file"
+                      accept=".docx,.pdf,.html,.htm,.txt"
+                      onChange={handleContractFileUpload}
+                      className="hidden"
+                    />
+                  </label>
+                  {contractUploadNotice && (
+                    <p className="text-[11px] font-semibold text-emerald-800">
+                      {contractUploadNotice}
+                    </p>
+                  )}
+
+                  <div>
+                    <label className="block font-semibold mb-1">
+                      Autocompletar desde propiedad del inventario
+                    </label>
+                    <select
+                      value={contractForm.propertyId}
+                      onChange={(e) =>
+                        setContractForm({ ...contractForm, propertyId: e.target.value })
+                      }
+                      className="w-full rounded-lg border border-[#EFE6D5] bg-white px-3 py-2"
+                    >
+                      {baseCrmProperties.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      placeholder="Nombre Comprador"
+                      value={contractForm.compradorNombre}
+                      onChange={(e) =>
+                        setContractForm({ ...contractForm, compradorNombre: e.target.value })
+                      }
+                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                    />
+                    <input
+                      placeholder="Nombre Vendedor"
+                      value={contractForm.vendedorNombre}
+                      onChange={(e) =>
+                        setContractForm({ ...contractForm, vendedorNombre: e.target.value })
+                      }
+                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                    />
+                    <input
+                      placeholder="RFC Comprador"
+                      value={contractForm.compradorRfc}
+                      onChange={(e) =>
+                        setContractForm({ ...contractForm, compradorRfc: e.target.value })
+                      }
+                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                    />
+                    <input
+                      placeholder="CURP Comprador"
+                      value={contractForm.compradorCurp}
+                      onChange={(e) =>
+                        setContractForm({ ...contractForm, compradorCurp: e.target.value })
+                      }
+                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                    />
+                    <input
+                      placeholder="RFC Vendedor"
+                      value={contractForm.vendedorRfc}
+                      onChange={(e) =>
+                        setContractForm({ ...contractForm, vendedorRfc: e.target.value })
+                      }
+                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                    />
+                    <input
+                      placeholder="CURP Vendedor"
+                      value={contractForm.vendedorCurp}
+                      onChange={(e) =>
+                        setContractForm({ ...contractForm, vendedorCurp: e.target.value })
+                      }
+                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                    />
+                  </div>
+
+                  <input
+                    placeholder="Ubicación del inmueble / terreno"
+                    value={contractForm.inmuebleUbicacion}
+                    onChange={(e) =>
+                      setContractForm({ ...contractForm, inmuebleUbicacion: e.target.value })
+                    }
+                    className="w-full rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                  />
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <input
+                      placeholder="Clave Catastral"
+                      value={contractForm.claveCatastral}
+                      onChange={(e) =>
+                        setContractForm({ ...contractForm, claveCatastral: e.target.value })
+                      }
+                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                    />
+                    <input
+                      placeholder="Folio Real"
+                      value={contractForm.folioReal}
+                      onChange={(e) =>
+                        setContractForm({ ...contractForm, folioReal: e.target.value })
+                      }
+                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                    />
+                    <input
+                      placeholder="Partida"
+                      value={contractForm.partida}
+                      onChange={(e) =>
+                        setContractForm({ ...contractForm, partida: e.target.value })
+                      }
+                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                    />
+                  </div>
+
+                  <input
+                    placeholder="Medidas y colindancias del terreno / lote"
+                    value={contractForm.medidasColindancias}
+                    onChange={(e) =>
+                      setContractForm({ ...contractForm, medidasColindancias: e.target.value })
+                    }
+                    className="w-full rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                  />
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      placeholder="Monto de operación"
+                      value={contractForm.montoOperacion}
+                      onChange={(e) =>
+                        setContractForm({ ...contractForm, montoOperacion: e.target.value })
+                      }
+                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                    />
+                    <input
+                      placeholder="Monto apartado / anticipo"
+                      value={contractForm.montoApartado}
+                      onChange={(e) =>
+                        setContractForm({ ...contractForm, montoApartado: e.target.value })
+                      }
+                      className="rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                    />
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-0.5">
+                        Fecha de firma
+                      </label>
+                      <input
+                        type="date"
+                        value={contractForm.fechaFirma}
+                        onChange={(e) =>
+                          setContractForm({ ...contractForm, fechaFirma: e.target.value })
+                        }
+                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-0.5">
+                        Fecha de cierre / escritura
+                      </label>
+                      <input
+                        type="date"
+                        value={contractForm.fechaCierre}
+                        onChange={(e) =>
+                          setContractForm({ ...contractForm, fechaCierre: e.target.value })
+                        }
+                        className="w-full rounded-lg border border-[#EFE6D5] bg-white px-2.5 py-1.5"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-7 bg-white border border-[#C89D3C]/60 rounded-xl p-6 text-xs leading-relaxed text-slate-800 flex flex-col justify-between">
+                  <div>
+                    <div className="border-b border-slate-200 pb-3 mb-3 flex flex-wrap justify-between items-center gap-2">
+                      <strong className="text-sm text-[#16324F]">
+                        Vista Previa Editable — {contractForm.docType}
+                      </strong>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy('contrato', renderedContractText)}
+                        className="px-3 py-1 rounded-lg bg-[#16324F] text-[#E6C26B] text-[11px] font-semibold flex items-center gap-1"
+                      >
+                        {copiedKey === 'contrato' ? (
+                          <>
+                            <Check className="w-3.5 h-3.5" />
+                            Copiado
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            Copiar Contrato
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-slate-800 leading-relaxed">
+                      {renderedContractText}
+                    </pre>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* SUBMÓDULO CRM 7: EQUIPO */}
+            {crmTab === 'equipo' && currentUser.accountType === 'Directora' && (
+              <div className="bg-[#FCFBF8] border border-[#C89D3C]/60 rounded-xl p-6 space-y-4">
+                <div>
+                  <h2 className="text-lg font-bold text-[#16324F]">
+                    Gestión de Cuentas, Contraseñas Temporales (WhatsApp / Correo) y Eliminación
+                  </h2>
+                  <p className="text-xs text-[#16324F]/75 mt-1">
+                    Al aprobar o generar clave temporal, puedes enviársela directamente por
+                    WhatsApp o correo electrónico, verla/ocultarla con el ojito o eliminar el
+                    registro para que el asesor se registre de nuevo.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  {accounts.map((acc) => (
+                    <AccountManagementRow
+                      key={acc.id}
+                      acc={acc}
+                      onSendTemp={(channel) => generateTempPasswordForAccount(acc.id, channel)}
+                      onToggleStatus={() =>
+                        setAccounts((prev) =>
+                          prev.map((a) =>
+                            a.id === acc.id
+                              ? {
+                                  ...a,
+                                  status: a.status === 'Activo' ? 'Suspendido' : 'Activo'
+                                }
+                              : a
+                          )
+                        )
+                      }
+                      onDelete={() => deleteAccountById(acc.id)}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+
+      {/* MODAL DE FICHA COMPLETA PÚBLICA (SIN OWNERDATA NI COMISIÓN COMPARTIDA) */}
+      {detailProperty && (() => {
+        const norm = normalizePropertyImages(detailProperty);
+        const gallery = norm.images.length > 0 ? norm.images : [detailProperty.image];
+        const currentIdx = Math.min(detailPhotoIdx, gallery.length - 1);
+        const activePhoto = gallery[currentIdx];
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="text-xs font-bold uppercase text-[#9E7621]">
+                    {detailProperty.status} • {detailProperty.type} en{' '}
+                    {detailProperty.operation}
+                  </span>
+                  <h2 className="text-xl font-serif font-bold text-[#16324F] mt-1">
+                    {detailProperty.title}
+                  </h2>
+                </div>
+                <button
+                  onClick={() => setSelectedPropertyDetail(null)}
+                  className="p-1.5 rounded-lg hover:bg-[#EFE6D5]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="relative mt-4 rounded-xl overflow-hidden bg-black/5">
+                <img
+                  src={activePhoto}
+                  alt={`${detailProperty.title} — foto ${currentIdx + 1}`}
+                  className="w-full h-64 sm:h-72 object-cover"
+                />
+                {gallery.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDetailPhotoIdx((i) => (i - 1 + gallery.length) % gallery.length)
+                      }
+                      aria-label="Foto anterior"
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/60 text-white hover:bg-black/80"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDetailPhotoIdx((i) => (i + 1) % gallery.length)}
+                      aria-label="Foto siguiente"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/60 text-white hover:bg-black/80"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                    <span className="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/70 text-[#E6C26B] text-xs font-bold">
+                      {currentIdx + 1} / {gallery.length}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {gallery.length > 1 && (
+                <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1">
+                  {gallery.map((photoUrl, idx) => (
+                    <button
+                      key={`${idx}-${photoUrl.slice(0, 20)}`}
+                      type="button"
+                      onClick={() => setDetailPhotoIdx(idx)}
+                      className={`relative w-16 h-12 rounded-lg overflow-hidden shrink-0 border-2 ${
+                        idx === currentIdx ? 'border-[#C89D3C]' : 'border-transparent opacity-70'
+                      }`}
+                    >
+                      <img
+                        src={photoUrl}
+                        alt={`Miniatura ${idx + 1}`}
+                        className="w-full h-full object-cover"
+                      />
+                      {idx === norm.coverIndex && (
+                        <span className="absolute top-0.5 left-0.5 px-1 rounded bg-[#16324F] text-[#E6C26B] text-[9px] font-bold">
+                          Portada
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-2xl font-bold text-[#16324F]">
+                  {formatMoney(detailProperty.price, detailProperty.currency)}
+                </p>
+                <a
+                  href={normalizeMapsUrl(detailProperty.mapsUrl, `${detailProperty.colony} Tijuana`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 rounded-lg bg-[#16324F] text-[#E6C26B] text-xs font-semibold flex items-center gap-1.5"
+                >
+                  <MapPin className="w-4 h-4" />
+                  Abrir ubicación en Google Maps
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+
+              <p className="text-sm text-[#16324F]/85 mt-3 leading-relaxed">
+                {detailProperty.description}
+              </p>
+
+              {renderPropertySensitiveInfo(detailProperty)}
+
+              <div className="mt-5 p-4 rounded-xl bg-[#F7F3EB] border border-[#C89D3C]/50 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase text-[#9E7621]">
+                    Atención Profesional Certificada
+                  </p>
+                  <p className="font-bold text-sm text-[#16324F]">
+                    Lic. Adriana Arroyo • Licencia Estatal TIJ20260041
+                  </p>
+                  <p className="text-xs text-[#16324F]/80">
+                    Tel / WhatsApp: 664 797 6755 • lic.adrianainmobiliaria@gmail.com
+                  </p>
+                </div>
+                <a
+                  href={`https://wa.me/526647976755?text=${encodeURIComponent(
+                    `Hola Lic. Adriana Arroyo, me interesa la propiedad: ${detailProperty.title}`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold"
+                >
+                  Agendar Visita por WhatsApp
+                </a>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* MODAL INICIO DE SESIÓN CRM */}
+      {showLoginModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div className="bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-serif font-bold text-[#16324F]">
+                Acceso Interno CRM — VISIÓN
+              </h2>
+              <button onClick={() => setShowLoginModal(false)}>
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <p className="text-xs text-[#16324F]/75 mt-1">
+              Ingresa con tu correo y la contraseña que creaste. Tu navegador puede guardar y
+              autocompletar tus datos para ingresar rápidamente.
+            </p>
+            <form onSubmit={handleLoginSubmit} autoComplete="on" className="mt-4 space-y-3">
+              <input
+                id="login-email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="Correo electrónico"
+                className="w-full rounded-lg border border-[#C89D3C]/50 bg-white px-3 py-2 text-sm"
+              />
+              <PasswordField
+                id="login-password"
+                name="password"
+                autoComplete="current-password"
+                required
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="Contraseña"
+              />
+
+              {loginError && <p className="text-xs text-rose-700 font-medium">{loginError}</p>}
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-[#16324F] text-[#E6C26B] font-semibold text-sm"
+              >
+                Entrar al Panel CRM
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL MARCO LEGAL */}
+      {legalModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div className="bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-3 text-xs leading-relaxed">
+            <div className="flex items-center justify-between border-b border-[#EFE6D5] pb-2">
+              <h2 className="text-base font-serif font-bold text-[#16324F]">
+                {legalModal === 'nom247' &&
+                  'Carta de Derechos del Consumidor (NOM-247-SE-2021)'}
+                {legalModal === 'etica' && 'Código de Ética Profesional Inmobiliario'}
+                {legalModal === 'privacidad' && 'Aviso de Privacidad Integral (LFPDPPP)'}
+              </h2>
+              <button onClick={() => setLegalModal(null)}>
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {legalModal === 'nom247' && (
+              <p>
+                En cumplimiento con la <strong>NOM-247-SE-2021</strong>, VISIÓN Inmobiliaria
+                Tijuana (Lic. Adriana Arroyo, Licencia Estatal Folio TIJ20260041) informa con
+                veracidad precio, ubicación, características y estatus documental de cada inmueble o
+                terreno en Tijuana antes de recibir cualquier apartado o anticipo, garantizando el
+                derecho a elegir notaría y recibir información clara.
+              </p>
+            )}
+            {legalModal === 'etica' && (
+              <p>
+                Actuamos con transparencia, lealtad y diligencia profesional ante compradores,
+                vendedores, colaboradores, agentes, peritos valuadores e instituciones como
+                Infonavit y notarias públicas en Tijuana, Baja California.
+              </p>
+            )}
+            {legalModal === 'privacidad' && (
+              <p>
+                Conforme a la Ley Federal de Protección de Datos Personales en Posesión de los
+                Particulares (LFPDPPP), los datos recabados en formularios, pre-calificación y
+                contratos se utilizan exclusivamente para intermediación inmobiliaria y trámites
+                conducentes. Para derechos ARCO escribe a{' '}
+                <strong>lic.adrianainmobiliaria@gmail.com</strong> o al <strong>664 797 6755</strong>.
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setLegalModal(null)}
+              className="px-4 py-2 rounded-lg bg-[#16324F] text-[#E6C26B] font-semibold"
+            >
+              Cerrar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* AGENTE VIRTUAL FLOTANTE VIVI 24/7 */}
+      <div className="fixed bottom-5 right-5 z-40">
+        {viviOpen ? (
+          <div className="w-80 sm:w-96 bg-[#FCFBF8] border-2 border-[#C89D3C] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[500px]">
+            <div className="bg-[#16324F] text-[#FCFBF8] p-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-[#C89D3C] text-[#16324F] flex items-center justify-center font-bold text-xs">
+                  VIVI
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-[#E6C26B]">VIVI • Asistente 24/7</p>
+                  <p className="text-[10px] text-[#EFE6D5]/90">VISIÓN Inmobiliaria Tijuana</p>
+                </div>
+              </div>
+              <button onClick={() => setViviOpen(false)} className="text-[#EFE6D5]">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-xs bg-[#F7F3EB]/60">
+              {viviMessages.map((msg, i) => (
+                <div
+                  key={i}
+                  className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div
+                    className={`max-w-[85%] px-3 py-2 rounded-xl leading-relaxed ${
+                      msg.sender === 'user'
+                        ? 'bg-[#16324F] text-white'
+                        : 'bg-white border border-[#EFE6D5] text-[#16324F]'
+                    }`}
+                  >
+                    {msg.text}
+                  </div>
+                </div>
+              ))}
+
+              {viviStep === 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {['Comprar casa', 'Comprar terreno', 'Rentar', 'Vender mi propiedad'].map(
+                    (opt) => (
+                      <button
+                        key={opt}
+                        onClick={() => handleViviQuickReply(opt)}
+                        className="px-2.5 py-1 rounded-full bg-white border border-[#C89D3C] text-[#16324F] font-semibold hover:bg-[#EFE6D5]"
+                      >
+                        {opt}
+                      </button>
+                    )
+                  )}
+                </div>
+              )}
+
+              {viviStep === 2 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {[
+                    'Infonavit Individual',
+                    'Unamos Créditos',
+                    'Crediterreno',
+                    'Crédito Bancario',
+                    'Contado'
+                  ].map((opt) => (
+                    <button
+                      key={opt}
+                      onClick={() => handleViviQuickReply(opt)}
+                      className="px-2.5 py-1 rounded-full bg-white border border-[#C89D3C] text-[#16324F] font-semibold hover:bg-[#EFE6D5]"
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <form
+              onSubmit={handleViviSendText}
+              className="p-2.5 bg-white border-t border-[#EFE6D5] flex gap-2"
+            >
+              <input
+                value={viviInput}
+                onChange={(e) => setViviInput(e.target.value)}
+                placeholder="Escribe tu respuesta aquí..."
+                className="flex-1 text-xs rounded-lg border border-[#EFE6D5] px-3 py-2 focus:border-[#C89D3C] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="p-2 rounded-lg bg-[#16324F] text-[#E6C26B] hover:bg-[#1e4268]"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
+          </div>
+        ) : (
+          <button
+            onClick={() => setViviOpen(true)}
+            className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-[#16324F] text-[#E6C26B] border-2 border-[#C89D3C] shadow-xl hover:scale-105 transition"
+          >
+            <MessageCircle className="w-5 h-5" />
+            <span className="text-xs font-bold">Chatear con VIVI (24/7)</span>
+          </button>
+        )}
+      </div>
+
+      {/* PIE DE PÁGINA */}
+      <footer className="bg-[#16324F] text-[#EFE6D5] border-t-2 border-[#C89D3C] mt-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid md:grid-cols-3 gap-6 text-xs">
+          <div className="flex items-start gap-3">
+            <VisionLogo className="w-11 h-11 shrink-0" />
+            <div>
+              <p className="font-serif font-bold text-base text-[#E6C26B]">
+                VISIÓN Inmobiliaria Tijuana
+              </p>
+              <p className="mt-1">
+                Dirección Comercial: <strong>Lic. Adriana Arroyo</strong>
+              </p>
+              <p>Agente Profesional Inmobiliario Certificada</p>
+              <p className="text-[#E6C26B] font-semibold">Licencia Estatal Folio: TIJ20260041</p>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="font-bold text-[#E6C26B] uppercase tracking-wider">Contacto Directo</p>
+            <p>Ubicación: Tijuana, Baja California, México</p>
+            <p>
+              Teléfono / WhatsApp:{' '}
+              <a href="tel:6647976755" className="underline text-[#FCFBF8]">
+                664 797 6755
+              </a>
+            </p>
+            <p>
+              Correo:{' '}
+              <a href="mailto:lic.adrianainmobiliaria@gmail.com" className="underline text-[#FCFBF8]">
+                lic.adrianainmobiliaria@gmail.com
+              </a>
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="font-bold text-[#E6C26B] uppercase tracking-wider">
+              Marco Legal y Cumplimiento
+            </p>
+            <button
+              type="button"
+              onClick={() => setLegalModal('nom247')}
+              className="block underline text-[#FCFBF8] hover:text-[#E6C26B] text-left"
+            >
+              Carta de Derechos del Consumidor (NOM-247-SE-2021)
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalModal('etica')}
+              className="block underline text-[#FCFBF8] hover:text-[#E6C26B] text-left"
+            >
+              Código de Ética Profesional Inmobiliario
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalModal('privacidad')}
+              className="block underline text-[#FCFBF8] hover:text-[#E6C26B] text-left"
+            >
+              Aviso de Privacidad Integral (LFPDPPP)
+            </button>
+            <button
+              type="button"
+              onClick={resetAllLocalData}
+              className="mt-2 inline-flex items-center gap-1 text-[11px] text-[#EFE6D5]/70 hover:text-[#E6C26B] underline"
+            >
+              <RotateCcw className="w-3 h-3" />
+              Restaurar datos demo locales
+            </button>
+            <p className="text-[11px] text-[#EFE6D5]/65 pt-1">
+              © 2026 VISIÓN Inmobiliaria Tijuana. Todos los derechos reservados.
+            </p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+// ============================================================================
+// SUBCOMPONENTE PARA GESTIÓN DE CUENTAS (CON OJITO PARA CLAVE TEMPORAL)
+// ============================================================================
+function AccountManagementRow({ acc, onSendTemp, onToggleStatus, onDelete }) {
+  const [showTemp, setShowTemp] = useState(false);
+
+  return (
+    <div className="p-4 rounded-xl bg-[#F7F3EB] border border-[#EFE6D5] flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-bold text-sm text-[#16324F]">{acc.name}</span>
+          <span className="px-2 py-0.5 rounded bg-[#16324F] text-[#E6C26B] font-semibold">
+            {acc.accountType}
+          </span>
+          <span
+            className={`px-2 py-0.5 rounded font-semibold ${
+              acc.status === 'Activo'
+                ? 'bg-emerald-100 text-emerald-900'
+                : 'bg-amber-100 text-amber-900'
+            }`}
+          >
+            {acc.status}
+          </span>
+          {acc.shareCommission && (
+            <span className="px-2 py-0.5 rounded bg-[#EFE6D5] text-[#16324F] font-medium">
+              Comparte comisión: {acc.shareCommission}
+            </span>
+          )}
+        </div>
+        <p className="text-[#16324F]/80">
+          {acc.email} • Tel: {acc.phone} • Lic: {acc.license}
+        </p>
+        {acc.colonies?.length > 0 && (
+          <p className="text-[#16324F]/75">
+            <strong>Colonias:</strong> {acc.colonies.join(', ')}
+          </p>
+        )}
+        {acc.tempPassword && (
+          <p className="text-emerald-900 font-semibold flex items-center gap-1.5">
+            <KeyRound className="w-3.5 h-3.5" />
+            Clave temporal asignada:{' '}
+            <code className="px-1.5 py-0.5 rounded bg-emerald-100">
+              {showTemp ? acc.tempPassword : '••••••••••'}
+            </code>
+            <button
+              type="button"
+              onClick={() => setShowTemp((v) => !v)}
+              aria-label={showTemp ? 'Ocultar clave temporal' : 'Mostrar clave temporal'}
+              className="text-emerald-900 hover:text-[#16324F]"
+            >
+              {showTemp ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            </button>
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 shrink-0">
+        {acc.accountType !== 'Directora' && (
+          <>
+            <button
+              type="button"
+              onClick={() => onSendTemp('whatsapp')}
+              className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-semibold flex items-center gap-1 hover:bg-emerald-800"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              Aprobar y Enviar Clave WA
+            </button>
+            <button
+              type="button"
+              onClick={() => onSendTemp('email')}
+              className="px-3 py-1.5 rounded-lg bg-[#16324F] text-[#E6C26B] font-semibold flex items-center gap-1 hover:bg-[#1e4268]"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              Enviar Clave Correo
+            </button>
+            <button
+              type="button"
+              onClick={onToggleStatus}
+              className="px-3 py-1.5 rounded-lg border border-[#C89D3C] bg-white font-semibold text-[#16324F]"
+            >
+              {acc.status === 'Activo' ? 'Suspender' : 'Activar'}
+            </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              className="px-3 py-1.5 rounded-lg bg-rose-700 text-white font-semibold flex items-center gap-1 hover:bg-rose-800"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Eliminar
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
