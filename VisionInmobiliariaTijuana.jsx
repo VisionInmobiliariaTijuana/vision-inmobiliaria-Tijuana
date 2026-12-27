@@ -1,3 +1,5 @@
+import VisionGoogleMap from './components/VisionGoogleMap';
+const [selectedPinId, setSelectedPinId] = useState(null);
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Search,
